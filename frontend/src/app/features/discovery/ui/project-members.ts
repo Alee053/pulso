@@ -21,6 +21,11 @@ interface MembershipConfirmation {
   standalone: true,
   imports: [CommonModule, MemberInvitationFormComponent],
   templateUrl: './project-members.html',
+  styles: `
+    .member-actions > .contact-button {
+      min-height: 3rem;
+    }
+  `,
 })
 export class ProjectMembersComponent implements OnChanges, OnDestroy {
   @Input({ required: true }) project!: CurrentProjectMembership

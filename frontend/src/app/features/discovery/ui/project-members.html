@@ -26,7 +26,7 @@
         </div>
         <span class="mini-badge"><span class="sr-only">{{ strings.statusLabel }}: </span>{{ strings.status[member.membershipStatus] }}</span>
       </div>
-      <div *ngIf="canAdminister()" class="mt-4 flex flex-wrap items-end gap-3">
+      <div *ngIf="canAdminister()" class="member-actions mt-4 flex flex-wrap items-end gap-3">
         <label *ngIf="roleOptions(member).length > 1" class="field-label w-full min-w-0 sm:w-auto" [attr.for]="'member-role-' + member.id">
           {{ strings.changeRole }}
           <select [id]="'member-role-' + member.id" class="field-input" [value]="member.role" (change)="requestRoleChange(member, $event)" [disabled]="loading() || submitting()">

@@ -73,8 +73,8 @@
 @if (loaded()) {
   <form class="composer" (submit)="send($event, body)">
     <label for="message-body" class="field-label">{{ strings.body }}</label>
-    <div class="composer-input">
-      <textarea #body id="message-body" rows="2" required [value]="draft()"
+    <div class="composer-controls">
+      <textarea #body id="message-body" class="field-input" rows="2" required [value]="draft()"
                 (input)="draft.set(body.value); sent.set(false)"
                 (keydown.control.enter)="send($event, body)" (keydown.meta.enter)="send($event, body)"
                 [readOnly]="sending() || sendUnavailable()"></textarea>

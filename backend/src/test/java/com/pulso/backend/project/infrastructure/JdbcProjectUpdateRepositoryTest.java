@@ -117,6 +117,7 @@ class JdbcProjectUpdateRepositoryTest {
                   stage text not null,
                   city text not null,
                   department text,
+                  external_links jsonb not null default '[]'::jsonb,
                   status text not null,
                   verification_status text not null,
                   created_by_profile_id uuid references public.profiles (id),

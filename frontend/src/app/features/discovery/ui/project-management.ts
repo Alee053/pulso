@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common'
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, inject, signal } from '@angular/core'
-import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms'
+import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms'
 import { firstValueFrom } from 'rxjs'
 import type { SectorCatalogItem } from '../domain/catalog'
 import type { CurrentProjectMembership } from '../domain/member-invitation'
@@ -44,7 +44,27 @@ export class ProjectManagementComponent {
     sectorId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     city: new FormControl('', { nonNullable: true, validators: [Validators.required, requiredTrimmedText, Validators.maxLength(projectContract.cityMaxLength)] }),
     department: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(projectContract.cityMaxLength)] }),
+    externalLinks: new FormArray([]), // <-- NUEVO
   })
+
+  // Getter para el HTML
+  get externalLinks() {
+    return this.form.get('externalLinks') as FormArray
+  }
+
+  addExternalLink(): void {
+    const linkGroup = new FormGroup({
+      type: new FormControl('WEBSITE', { nonNullable: true, validators: [Validators.required] }),
+      url: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/.+/)] }),
+      label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    })
+    this.externalLinks.push(linkGroup)
+  }
+
+  removeExternalLink(index: number): void {
+    this.externalLinks.removeAt(index)
+    this.externalLinks.markAsDirty()
+  }
 
   beginEdit(): void {
     this.error.set(null)
@@ -59,6 +79,18 @@ export class ProjectManagementComponent {
       city: this.project.city ?? '',
       department: this.project.department ?? '',
     })
+    
+    // Cargar enlaces externos
+    this.externalLinks.clear()
+    if (this.project.externalLinks) {
+      for (const link of this.project.externalLinks) {
+        this.externalLinks.push(new FormGroup({
+          type: new FormControl(link.type, { nonNullable: true, validators: [Validators.required] }),
+          url: new FormControl(link.url, { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/.+/)] }),
+          label: new FormControl(link.label, { nonNullable: true, validators: [Validators.required] }),
+        }))
+      }
+    }
     this.isEditing.set(true)
   }
 
@@ -82,6 +114,12 @@ export class ProjectManagementComponent {
       return
     }
     const patch = changedProjectFields(this.project, value)
+    
+    // Añadir enlaces si han cambiado o existen
+    if (this.externalLinks.dirty) {
+       patch.externalLinks = value.externalLinks.map((l: any) => ({ type: l.type, url: l.url, label: l.label }))
+    }
+
     if (Object.keys(patch).length === 0) {
       this.isEditing.set(false)
       return
@@ -102,6 +140,7 @@ export class ProjectManagementComponent {
         department: updated.department,
         status: updated.status,
         verificationStatus: updated.verificationStatus,
+        externalLinks: updated.externalLinks, // <-- NUEVO
       }
       this.projectChanged.emit(next)
       this.isEditing.set(false)

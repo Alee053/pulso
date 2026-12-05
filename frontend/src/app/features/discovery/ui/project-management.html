@@ -63,6 +63,46 @@
       <label class="field-label" [for]="'project-value-' + project.projectId">{{ strings.valueProposition }}</label>
       <textarea class="field-input" [id]="'project-value-' + project.projectId" formControlName="valueProposition" maxlength="5000"></textarea>
     </div>
+
+    <!-- SECCIÓN DE ENLACES EXTERNOS -->
+    <div class="sm:col-span-2 mt-4">
+      <div class="flex items-center justify-between mb-2">
+        <label class="field-label">{{ strings.externalLinks }}</label>
+        <button type="button" class="contact-button text-sm" (click)="addExternalLink()">
+          {{ strings.addLink }}
+        </button>
+      </div>
+
+      <div formArrayName="externalLinks">
+        @for (linkGroup of externalLinks.controls; track $index; let i = $index) {
+          <div [formGroupName]="i" class="flex flex-wrap gap-2 mb-2 items-start bg-[var(--color-surface)] p-2 rounded">
+            <div class="w-24">
+              <select formControlName="type" class="field-input text-sm">
+                <option value="WEBSITE">Web</option>
+                <option value="LINKEDIN">LinkedIn</option>
+                <option value="TWITTER">Twitter / X</option>
+                <option value="FACEBOOK">Facebook</option>
+                <option value="INSTAGRAM">Instagram</option>
+                <option value="OTHER">Otro</option>
+              </select>
+            </div>
+            <div class="flex-1 min-w-[200px]">
+              <input formControlName="url" class="field-input text-sm" placeholder="https://...">
+              @if (linkGroup.get('url')?.invalid && linkGroup.get('url')?.touched) {
+                <p class="text-xs text-[var(--color-error)] mt-1">{{ strings.invalidUrl }}</p>
+              }
+            </div>
+            <div class="flex-1 min-w-[150px]">
+              <input formControlName="label" class="field-input text-sm" placeholder="Etiqueta (ej. Sitio web)">
+            </div>
+            <button type="button" class="contact-button text-[var(--color-error)] mt-1" (click)="removeExternalLink(i)">
+              {{ strings.remove }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
     <div class="flex flex-wrap gap-2 sm:col-span-2">
       <button type="button" class="contact-button" (click)="cancelEdit()" [disabled]="saving()">{{ strings.cancel }}</button>
       <button type="submit" class="solid-button" [disabled]="saving() || form.invalid">

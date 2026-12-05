@@ -328,6 +328,8 @@ class JdbcProjectUpdateRepositoryTest {
                         false,
                         null,
                         true,
+                        null,
+                        true,
                         LIMITS)).orElseThrow();
 
         assertThat(updated.description()).isNull();

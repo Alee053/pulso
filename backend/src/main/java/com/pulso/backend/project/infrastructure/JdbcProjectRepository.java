@@ -22,10 +22,11 @@ import com.pulso.backend.project.domain.UpdatedProject;
 public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRepository {
 
     private final JdbcClient jdbcClient;
-
+    
+    
     public JdbcProjectRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
-    }
+        }
 
     @Override
     public boolean hasActiveSector(UUID sectorId) {
@@ -102,6 +103,29 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
             UUID projectId,
             UUID authenticatedProfileId,
             ProjectUpdatePatch patch) {
+
+        // --- C. NUEVO: Serialización a JSON string antes de la consulta ---
+                        String externalLinksJson = null;
+        if (patch.externalLinksProvided()) {
+            if (patch.externalLinks() != null) {
+                // Convertimos la lista a un String JSON manualmente (formato básico)
+                StringBuilder jsonBuilder = new StringBuilder("[");
+                for (int i = 0; i < patch.externalLinks().size(); i++) {
+                    ProjectUpdatePatch.ExternalLink link = patch.externalLinks().get(i);
+                    jsonBuilder.append("{\"type\":\"").append(link.type())
+                               .append("\",\"url\":\"").append(link.url())
+                               .append("\",\"label\":\"").append(link.label()).append("\"}");
+                    if (i < patch.externalLinks().size() - 1) {
+                        jsonBuilder.append(",");
+                    }
+                }
+                jsonBuilder.append("]");
+                externalLinksJson = jsonBuilder.toString();
+            } else {
+                externalLinksJson = "[]";
+            }
+        }
+
         return jdbcClient.sql("""
                 update public.projects
                 set name = case
@@ -135,6 +159,10 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                     department = case
                         when :departmentProvided then cast(:department as text)
                         else department
+                    end,
+                    external_links = case
+                        when :externalLinksProvided then cast(:externalLinks as jsonb)
+                        else external_links
                     end
                 where id = :projectId
                   and exists (
@@ -192,6 +220,9 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                 .param("cityProvided", patch.cityProvided())
                 .param("department", patch.department())
                 .param("departmentProvided", patch.departmentProvided())
+                // --- C. NUEVO: Parámetros agregados ---
+                .param("externalLinks", externalLinksJson)
+                .param("externalLinksProvided", patch.externalLinksProvided())
                 .param("projectId", projectId)
                 .param("authenticatedProfileId", authenticatedProfileId)
                 .query(JdbcProjectRepository::mapUpdatedProject)

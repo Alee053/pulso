@@ -112,6 +112,8 @@ class ProjectUpdatePatchTest {
                 false,
                 null,
                 false,
+                null,
+                false,
                 LIMITS);
 
         assertThat(patch.descriptionProvided()).isTrue();
@@ -120,6 +122,8 @@ class ProjectUpdatePatchTest {
         assertThatThrownBy(() -> new ProjectUpdatePatch(
                 null,
                 true,
+                null,
+                false,
                 null,
                 false,
                 null,
@@ -153,6 +157,8 @@ class ProjectUpdatePatchTest {
                 false,
                 null,
                 true,
+                null,
+                false,
                 null,
                 false,
                 LIMITS))

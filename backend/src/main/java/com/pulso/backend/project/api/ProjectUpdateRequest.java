@@ -1,5 +1,6 @@
 package com.pulso.backend.project.api;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
@@ -26,6 +27,9 @@ public final class ProjectUpdateRequest {
     private boolean cityProvided;
     private String department;
     private boolean departmentProvided;
+    // --- NUEVO: Campos agregados ---
+    private List<ExternalLinkDto> externalLinks;
+    private boolean externalLinksProvided;
 
     public String getName() {
         return name;
@@ -99,6 +103,16 @@ public final class ProjectUpdateRequest {
         this.department = department;
     }
 
+    // --- NUEVO: Getter y Setter ---
+    public List<ExternalLinkDto> getExternalLinks() {
+        return externalLinks;
+    }
+
+    public void setExternalLinks(List<ExternalLinkDto> externalLinks) {
+        this.externalLinksProvided = true;
+        this.externalLinks = externalLinks;
+    }
+
     @JsonAnySetter
     public void rejectProtectedOrUnknownField(String fieldName, Object value) {
         throw new IllegalArgumentException(
@@ -106,6 +120,12 @@ public final class ProjectUpdateRequest {
     }
 
     public ProjectUpdatePatch toPatch(ProjectUpdatePatch.Limits limits) {
+        List<ProjectUpdatePatch.ExternalLink> mappedLinks = externalLinks == null
+                ? null
+                : externalLinks.stream()
+                        .map(dto -> new ProjectUpdatePatch.ExternalLink(dto.type(), dto.url(), dto.label()))
+                        .toList();
+
         return new ProjectUpdatePatch(
                 name,
                 nameProvided,
@@ -123,6 +143,11 @@ public final class ProjectUpdateRequest {
                 cityProvided,
                 department,
                 departmentProvided,
+                mappedLinks,
+                externalLinksProvided,
                 limits);
     }
+
+    
+    public record ExternalLinkDto(String type, String url, String label) {}
 }

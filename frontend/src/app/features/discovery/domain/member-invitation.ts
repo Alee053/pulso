@@ -1,6 +1,12 @@
 import type { ProjectStatus } from './project-review'
 import type { ProjectStage } from './project'
 
+export interface ExternalLink {
+    type: string;
+    url: string;
+    label: string;
+}
+
 export interface MembershipResult {
   projectId: string
   membershipStatus: 'INVITED' | 'ACTIVE'
@@ -28,6 +34,7 @@ export interface CurrentProjectMembership {
   verificationStatus?: string
   reviewNote?: string | null
   reviewedAt?: string | null
+  externalLinks?: ExternalLink[] | null; 
 }
 
 export interface CurrentProjectsPage {

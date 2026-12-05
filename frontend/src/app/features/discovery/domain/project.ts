@@ -12,6 +12,13 @@ export const projectStages = [
 
 export type ProjectStage = (typeof projectStages)[number]
 
+
+export interface ExternalLink {
+  type: string
+  url: string
+  label: string
+}
+
 export interface ProjectCreateFormValue {
   slug: string
   name: string
@@ -56,6 +63,8 @@ export interface ProjectUpdateFormValue {
   sectorId?: string
   city?: string | null
   department?: string | null
+  // --- NUEVO: Propiedad agregada ---
+  externalLinks?: ExternalLink[]
 }
 
 export interface UpdatedProject {
@@ -69,6 +78,7 @@ export interface UpdatedProject {
   stage: ProjectStage
   city: string | null
   department: string | null
+  externalLinks?: ExternalLink[] | null
   status: ProjectStatus
   verificationStatus: string
   createdByProfileId: string | null
@@ -81,7 +91,6 @@ export interface ProjectStageOption {
   label: string
 }
 
-// Labels are read when used, so the list follows the current language.
 export const projectStageOptions: readonly ProjectStageOption[] = [
   'IDEA', 'PROTOTYPE', 'MVP', 'EARLY_STAGE', 'GROWING', 'ESTABLISHED',
 ].map((value) => ({

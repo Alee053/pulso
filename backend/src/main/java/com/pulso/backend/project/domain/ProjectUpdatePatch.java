@@ -79,7 +79,7 @@ public record ProjectUpdatePatch(
                 sectorId, sectorId != null,
                 city, city != null,
                 department, department != null,
-                null, false, // <-- AQUÍ ESTÁ LA MAGIA: Evita el error en los tests
+                null, false, 
                 limits);
     }
 
@@ -114,8 +114,9 @@ public record ProjectUpdatePatch(
         // --- B. NUEVO: Validaciones de externalLinks ---
         if (externalLinksProvided && externalLinks != null) {
             for (ExternalLink link : externalLinks) {
-                if (link.url() == null || (!link.url().startsWith("http://") && !link.url().startsWith("https://"))) {
-                    throw new ProjectValidationException("La URL del enlace debe empezar con http:// o https://");
+                // Validación estricta: exige protocolo, dominio y extensión (ej. https://pulso.com)
+                if (link.url() == null || !link.url().matches("^https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}.*$")) {
+                    throw new ProjectValidationException("La URL del enlace debe ser válida (ej. https://dominio.com)");
                 }
                 if (link.type() == null || link.type().trim().isEmpty()) {
                     throw new ProjectValidationException("El tipo de enlace es obligatorio");

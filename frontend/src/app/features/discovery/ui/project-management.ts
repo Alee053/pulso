@@ -55,7 +55,7 @@ export class ProjectManagementComponent {
   addExternalLink(): void {
     const linkGroup = new FormGroup({
       type: new FormControl('WEBSITE', { nonNullable: true, validators: [Validators.required] }),
-      url: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/.+/)] }),
+      url: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$/)] }),
       label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     })
     this.externalLinks.push(linkGroup)
@@ -86,7 +86,7 @@ export class ProjectManagementComponent {
       for (const link of this.project.externalLinks) {
         this.externalLinks.push(new FormGroup({
           type: new FormControl(link.type, { nonNullable: true, validators: [Validators.required] }),
-          url: new FormControl(link.url, { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/.+/)] }),
+          url: new FormControl(link.url, { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$/)] }),
           label: new FormControl(link.label, { nonNullable: true, validators: [Validators.required] }),
         }))
       }
@@ -115,9 +115,12 @@ export class ProjectManagementComponent {
     }
     const patch = changedProjectFields(this.project, value)
     
-    // Añadir enlaces si han cambiado o existen
-    if (this.externalLinks.dirty) {
-       patch.externalLinks = value.externalLinks.map((l: any) => ({ type: l.type, url: l.url, label: l.label }))
+    patch.externalLinks = value.externalLinks.map((l: any) => ({ type: l.type, url: l.url, label: l.label }))
+    const hasChanges = Object.keys(patch).some(key => key !== 'externalLinks') || this.externalLinks.dirty
+    
+    if (!hasChanges) {
+      this.isEditing.set(false)
+      return
     }
 
     if (Object.keys(patch).length === 0) {

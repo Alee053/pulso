@@ -140,6 +140,7 @@ class UpdateProjectInformationTest {
                 null,
                 timestamp,
                 timestamp,
+                null,
                 null);
     }
 

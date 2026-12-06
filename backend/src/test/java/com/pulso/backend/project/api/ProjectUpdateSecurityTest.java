@@ -197,6 +197,7 @@ class ProjectUpdateSecurityTest {
                     null,
                     timestamp,
                     timestamp,
+                    null,
                     null);
         }
     }

@@ -106,19 +106,21 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
 
         // --- C. NUEVO: Serialización a JSON string antes de la consulta ---
         String externalLinksJson = null;
-        if (patch.externalLinksProvided()) {
+          if (patch.externalLinksProvided()) {
             if (patch.externalLinks() != null && !patch.externalLinks().isEmpty()) {
                 StringBuilder json = new StringBuilder("[");
                 for (int i = 0; i < patch.externalLinks().size(); i++) {
                     ProjectUpdatePatch.ExternalLink link = patch.externalLinks().get(i);
-                    // Escapamos comillas dobles por si el usuario las ingresa en la etiqueta
-                    String safeLabel = link.label().replace("\"", "\\\"");
-                    String safeUrl = link.url().replace("\"", "\\\"");
-                    String safeType = link.type().replace("\"", "\\\"");
+                    
+                    
+                    String safeType = link.type() != null ? link.type().replace("\"", "\\\"").replace("\n", "\\n") : "";
+                    String safeUrl = link.url() != null ? link.url().replace("\"", "\\\"").replace("\n", "\\n") : "";
+                    String safeLabel = link.label() != null ? link.label().replace("\"", "\\\"").replace("\n", "\\n") : "";
                     
                     json.append("{\"type\":\"").append(safeType)
                         .append("\",\"url\":\"").append(safeUrl)
                         .append("\",\"label\":\"").append(safeLabel).append("\"}");
+                    
                     if (i < patch.externalLinks().size() - 1) {
                         json.append(",");
                     }
@@ -162,7 +164,7 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                 returning
                     id, slug, name, tagline, description, value_proposition, sector_id, stage, city, department,
                     status, verification_status, created_by_profile_id, reviewed_by_profile_id, review_note,
-                    reviewed_at, published_at, created_at, updated_at, archived_at
+                    reviewed_at, published_at, created_at, updated_at, archived_at, external_links
                 """)
                 .param("name", patch.name())
                 .param("nameProvided", patch.nameProvided())
@@ -259,7 +261,8 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                 resultSet.getObject("published_at", java.time.OffsetDateTime.class),
                 resultSet.getObject("created_at", java.time.OffsetDateTime.class),
                 resultSet.getObject("updated_at", java.time.OffsetDateTime.class),
-                resultSet.getObject("archived_at", java.time.OffsetDateTime.class));
+                resultSet.getObject("archived_at", java.time.OffsetDateTime.class),
+                resultSet.getString("external_links"));
     }
 
     private static ProjectMember mapProjectMember(ResultSet resultSet, int rowNumber)

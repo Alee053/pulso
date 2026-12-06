@@ -30,5 +30,6 @@ public record UpdatedProject(
         OffsetDateTime publishedAt,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        OffsetDateTime archivedAt) {
+        OffsetDateTime archivedAt,
+        String externalLinks) {
 }

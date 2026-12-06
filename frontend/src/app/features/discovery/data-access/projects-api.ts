@@ -147,6 +147,9 @@ function toProjectUpdateRequest(
       : {}),
     ...(value.department !== undefined
       ? { department: normalizeOptionalText(value.department) }
+       : {}),
+    ...(value.externalLinks !== undefined 
+      ? { externalLinks: value.externalLinks.map(l => ({ type: l.type, url: l.url, label: l.label })) } 
       : {}),
   }
 }

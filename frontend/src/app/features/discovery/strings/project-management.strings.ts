@@ -22,6 +22,11 @@ export const projectManagementStrings = defineStrings({
   linkType: 'Tipo',
   invalidUrl: 'Debe ser una URL válida (http/https)',
   remove: 'Eliminar',
+  // NUEVOS TEXTOS
+  website: 'Sitio Web',
+  other: 'Otro',
+  labelPlaceholder: 'Ej. Sitio oficial',
+  
   nameRequired: 'El nombre es obligatorio.',
   taglineRequired: 'El lema es obligatorio.',
   cityRequired: 'La ciudad es obligatoria.',
@@ -64,6 +69,11 @@ export const projectManagementStrings = defineStrings({
   linkType: 'Type',
   invalidUrl: 'Must be a valid URL (http/https)',
   remove: 'Remove',
+  // NUEVOS TEXTOS
+  website: 'Website',
+  other: 'Other',
+  labelPlaceholder: 'E.g. Official website',
+
   nameRequired: 'Project name is required.',
   taglineRequired: 'A tagline is required.',
   cityRequired: 'City is required.',

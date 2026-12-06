@@ -19,5 +19,6 @@ public record CurrentProject(
         String status,
         String verificationStatus,
         String reviewNote,
-        Instant reviewedAt) {
+        Instant reviewedAt,
+        String externalLinks) {
 }

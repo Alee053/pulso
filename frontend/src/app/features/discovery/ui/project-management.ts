@@ -115,10 +115,12 @@ export class ProjectManagementComponent {
     }
     const patch = changedProjectFields(this.project, value)
     
-    patch.externalLinks = value.externalLinks.map((l: any) => ({ type: l.type, url: l.url, label: l.label }))
-    const hasChanges = Object.keys(patch).some(key => key !== 'externalLinks') || this.externalLinks.dirty
-    
-    if (!hasChanges) {
+    if (this.externalLinks.dirty) {
+      patch.externalLinks = value.externalLinks.map((l: any) => ({ type: l.type, url: l.url, label: l.label }))
+    }
+    const hasChanges = Object.keys(patch).length > 0
+
+     if (!hasChanges) {
       this.isEditing.set(false)
       return
     }

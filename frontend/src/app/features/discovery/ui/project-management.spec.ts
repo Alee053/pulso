@@ -51,7 +51,7 @@ describe('ProjectManagementComponent', () => {
     const saving = fixture.componentInstance.save()
     const request = http.expectOne('http://localhost:8080/api/v1/projects/project-1')
     expect(request.request.method).toBe('PATCH')
-    expect(request.request.body).toEqual({ name: 'EcoPack nuevo', externalLinks: [] })
+    expect(request.request.body).toEqual({ name: 'EcoPack nuevo' })
     request.flush({ project: {
       id: project.projectId, slug: 'ecopack', name: 'EcoPack nuevo', tagline: project.tagline,
       description: project.description, valueProposition: project.valueProposition,

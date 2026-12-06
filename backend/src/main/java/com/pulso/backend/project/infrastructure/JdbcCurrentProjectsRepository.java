@@ -24,7 +24,8 @@ public class JdbcCurrentProjectsRepository implements CurrentProjectsRepository 
                 select p.id, p.name, p.tagline, p.description, p.value_proposition,
                        p.sector_id, s.name as sector_name, p.stage, p.city, p.department,
                        m.role, m.membership_status,
-                       p.status, p.verification_status, p.review_note, p.reviewed_at
+                       p.status, p.verification_status, p.review_note, p.reviewed_at,
+                       p.external_links -- <-- NUEVO: Traemos los enlaces
                 from public.project_members m
                 join public.projects p on p.id = m.project_id
                 left join public.sectors s on s.id = p.sector_id
@@ -43,7 +44,8 @@ public class JdbcCurrentProjectsRepository implements CurrentProjectsRepository 
                         row.getString("role"), row.getString("membership_status"),
                         row.getString("status"), row.getString("verification_status"), row.getString("review_note"),
                         row.getObject("reviewed_at", OffsetDateTime.class) == null ? null
-                                : row.getObject("reviewed_at", OffsetDateTime.class).toInstant()))
+                                : row.getObject("reviewed_at", OffsetDateTime.class).toInstant(),
+                        row.getString("external_links"))) // <-- NUEVO: Pasamos el JSON al record
                 .list();
     }
 }

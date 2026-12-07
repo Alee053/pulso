@@ -105,25 +105,22 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
             ProjectUpdatePatch patch) {
 
         // --- C. NUEVO: Serialización a JSON string antes de la consulta ---
-        String externalLinksJson = null;
-          if (patch.externalLinksProvided()) {
+                String externalLinksJson = null;
+        if (patch.externalLinksProvided()) {
             if (patch.externalLinks() != null && !patch.externalLinks().isEmpty()) {
                 StringBuilder json = new StringBuilder("[");
                 for (int i = 0; i < patch.externalLinks().size(); i++) {
                     ProjectUpdatePatch.ExternalLink link = patch.externalLinks().get(i);
+                    // Quitamos espacios y escapamos comillas
+                    String type = link.type() != null ? link.type().replace("\"", "") : "";
+                    String url = link.url() != null ? link.url().replace("\"", "") : "";
+                    String label = link.label() != null ? link.label().replace("\"", "") : "";
                     
-                    
-                    String safeType = link.type() != null ? link.type().replace("\"", "\\\"").replace("\n", "\\n") : "";
-                    String safeUrl = link.url() != null ? link.url().replace("\"", "\\\"").replace("\n", "\\n") : "";
-                    String safeLabel = link.label() != null ? link.label().replace("\"", "\\\"").replace("\n", "\\n") : "";
-                    
-                    json.append("{\"type\":\"").append(safeType)
-                        .append("\",\"url\":\"").append(safeUrl)
-                        .append("\",\"label\":\"").append(safeLabel).append("\"}");
-                    
-                    if (i < patch.externalLinks().size() - 1) {
-                        json.append(",");
-                    }
+                    // Formato SIN ESPACIOS: {"type":"WEBSITE","url":"...","label":"..."}
+                    json.append("{\"type\":\"").append(type)
+                        .append("\",\"url\":\"").append(url)
+                        .append("\",\"label\":\"").append(label).append("\"}");
+                    if (i < patch.externalLinks().size() - 1) json.append(",");
                 }
                 json.append("]");
                 externalLinksJson = json.toString();

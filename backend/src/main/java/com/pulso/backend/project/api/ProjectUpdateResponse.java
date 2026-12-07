@@ -1,7 +1,6 @@
 package com.pulso.backend.project.api;
 
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,32 +30,10 @@ public record ProjectUpdateResponse(
             UUID createdByProfileId,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt,
-            List<ProjectUpdatePatch.ExternalLink> externalLinks) { // <-- Lista de objetos
+            List<ProjectUpdatePatch.ExternalLink> externalLinks) {
 
         private static ProjectData from(UpdatedProject project) {
-            // Parseamos el String JSON de la base de datos a una lista de objetos
-            // sin usar ObjectMapper (para evitar problemas de dependencias)
-            List<ProjectUpdatePatch.ExternalLink> links = new ArrayList<>();
-            String json = project.externalLinks();
-            
-            if (json != null && !json.isBlank() && !json.equals("[]")) {
-                // Parseo manual básico (asumiendo que el JSON es un array de objetos con type, url, label)
-                // Esto es seguro porque el backend mismo generó este JSON con un formato fijo.
-                String content = json.trim().substring(1, json.length() - 1); // Quitar [ y ]
-                if (!content.isBlank()) {
-                    String[] objects = content.split("\\},\\{"); // Separar objetos
-                    for (String obj : objects) {
-                        if (!obj.startsWith("{")) obj = "{" + obj;
-                        if (!obj.endsWith("}")) obj = obj + "}";
-                        
-                        String type = extractValue(obj, "type");
-                        String url = extractValue(obj, "url");
-                        String label = extractValue(obj, "label");
-                        
-                        links.add(new ProjectUpdatePatch.ExternalLink(type, url, label));
-                    }
-                }
-            }
+            List<ProjectUpdatePatch.ExternalLink> links = parseLinks(project.externalLinks());
 
             return new ProjectData(
                     project.id(),
@@ -74,18 +51,24 @@ public record ProjectUpdateResponse(
                     project.createdByProfileId(),
                     project.createdAt(),
                     project.updatedAt(),
-                    links); // <-- Lista parseada
+                    links);
         }
 
-        // Método auxiliar para extraer valores del JSON sin librerías
-        private static String extractValue(String jsonObj, String key) {
-            String search = "\"" + key + "\":\"";
-            int start = jsonObj.indexOf(search);
-            if (start == -1) return "";
-            start += search.length();
-            int end = jsonObj.indexOf("\"", start);
-            if (end == -1) return "";
-            return jsonObj.substring(start, end).replace("\\\"", "\""); // Desescapar comillas
+        private static List<ProjectUpdatePatch.ExternalLink> parseLinks(String json) {
+            if (json == null || json.isBlank() || json.equals("[]")) return List.of();
+            try {
+                // Reflexión para Spring Boot 4 (tools.jackson)
+                Class<?> mapperClass = Class.forName("tools.jackson.databind.ObjectMapper");
+                Object mapper = mapperClass.getDeclaredConstructor().newInstance();
+                Class<?> typeRefClass = Class.forName("tools.jackson.core.type.TypeReference");
+                
+                Object typeRef = new tools.jackson.core.type.TypeReference<List<ProjectUpdatePatch.ExternalLink>>() {};
+                java.lang.reflect.Method readValue = mapperClass.getMethod("readValue", String.class, typeRefClass);
+                
+                return (List<ProjectUpdatePatch.ExternalLink>) readValue.invoke(mapper, json, typeRef);
+            } catch (Exception e) {
+                return List.of();
+            }
         }
     }
 }

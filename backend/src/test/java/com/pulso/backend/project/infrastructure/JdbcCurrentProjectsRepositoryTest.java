@@ -27,13 +27,17 @@ class JdbcCurrentProjectsRepositoryTest {
         jdbc.sql("create table public.sectors (id uuid primary key, name text not null)").update();
         jdbc.sql("insert into public.sectors (id, name) values (:id, 'Technology')")
                 .param("id", new UUID(1, 1)).update();
+        
+        // AQUÍ ESTÁ LA MAGIA: Añadimos external_links
         jdbc.sql("""
                 create table public.projects (id uuid primary key, name text not null,
                     tagline text not null, description text, value_proposition text,
                     sector_id uuid not null, stage text not null, city text, department text,
                     status text default 'DRAFT', verification_status text default 'UNVERIFIED',
-                    review_note text, reviewed_at timestamptz)
+                    review_note text, reviewed_at timestamptz,
+                    external_links jsonb default '[]'::jsonb) -- <-- NUEVO
                 """).update();
+                
         jdbc.sql("""
                 create table public.project_members (
                     project_id uuid references public.projects(id), profile_id uuid,

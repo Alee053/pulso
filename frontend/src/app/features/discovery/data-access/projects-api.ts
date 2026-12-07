@@ -178,5 +178,7 @@ function toUpdatedProject(dto: ProjectUpdateResponseDto): UpdatedProject {
     createdByProfileId: dto.project.createdByProfileId,
     createdAt: dto.project.createdAt,
     updatedAt: dto.project.updatedAt,
+    externalLinks: dto.project.externalLinks || [], 
   }
 }
+

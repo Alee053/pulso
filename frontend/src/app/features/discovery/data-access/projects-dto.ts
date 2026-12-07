@@ -68,5 +68,6 @@ export interface ProjectUpdateResponseDto {
     createdByProfileId: string | null
     createdAt: string
     updatedAt: string
+    externalLinks?: Array<{ type: string; url: string; label: string }>;
   }
 }

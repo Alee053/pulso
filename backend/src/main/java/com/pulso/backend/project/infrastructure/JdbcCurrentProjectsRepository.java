@@ -1,6 +1,5 @@
 package com.pulso.backend.project.infrastructure;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.time.OffsetDateTime;
@@ -39,29 +38,7 @@ public class JdbcCurrentProjectsRepository implements CurrentProjectsRepository 
                 .param("limit", limit)
                 .param("offset", offset)
                 .query((row, rowNumber) -> {
-                    List<ProjectUpdatePatch.ExternalLink> links = new ArrayList<>();
-                    String json = row.getString("external_links");
-                    
-                    if (json != null && !json.isBlank() && !json.equals("[]")) {
-                        try {
-                            String content = json.trim().substring(1, json.length() - 1);
-                            if (!content.isBlank()) {
-                                String[] objects = content.split("\\},\\{");
-                                for (String obj : objects) {
-                                    if (!obj.startsWith("{")) obj = "{" + obj;
-                                    if (!obj.endsWith("}")) obj = obj + "}";
-                                    
-                                    String type = extract(obj, "type");
-                                    String url = extract(obj, "url");
-                                    String label = extract(obj, "label");
-                                    links.add(new ProjectUpdatePatch.ExternalLink(type, url, label));
-                                }
-                            }
-                        } catch (Exception e) {
-                            // Si falla, la lista queda vacía
-                        }
-                    }
-
+                    List<ProjectUpdatePatch.ExternalLink> links = parseLinks(row.getString("external_links"));
                     return new CurrentProject(
                             row.getObject("id", UUID.class), row.getString("name"), row.getString("tagline"),
                             row.getString("description"), row.getString("value_proposition"),
@@ -76,13 +53,21 @@ public class JdbcCurrentProjectsRepository implements CurrentProjectsRepository 
                 .list();
     }
 
-    private static String extract(String jsonObj, String key) {
-        String search = "\"" + key + "\":\"";
-        int start = jsonObj.indexOf(search);
-        if (start == -1) return "";
-        start += search.length();
-        int end = jsonObj.indexOf("\"", start);
-        if (end == -1) return "";
-        return jsonObj.substring(start, end).replace("\\\"", "\"");
+    private List<ProjectUpdatePatch.ExternalLink> parseLinks(String json) {
+        if (json == null || json.isBlank() || json.equals("[]")) return List.of();
+        try {
+            // Reflexión para Spring Boot 4 (tools.jackson)
+            Class<?> mapperClass = Class.forName("tools.jackson.databind.ObjectMapper");
+            Object mapper = mapperClass.getDeclaredConstructor().newInstance();
+            Class<?> typeRefClass = Class.forName("tools.jackson.core.type.TypeReference");
+            
+            // Creamos un TypeReference anónimo para la Lista
+            Object typeRef = new tools.jackson.core.type.TypeReference<List<ProjectUpdatePatch.ExternalLink>>() {};
+            java.lang.reflect.Method readValue = mapperClass.getMethod("readValue", String.class, typeRefClass);
+            
+            return (List<ProjectUpdatePatch.ExternalLink>) readValue.invoke(mapper, json, typeRef);
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 }

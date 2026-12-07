@@ -106,28 +106,22 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
 
         // --- C. NUEVO: Serialización a JSON string antes de la consulta ---
                 String externalLinksJson = null;
-        if (patch.externalLinksProvided()) {
+         if (patch.externalLinksProvided()) {
             if (patch.externalLinks() != null && !patch.externalLinks().isEmpty()) {
-                StringBuilder json = new StringBuilder("[");
-                for (int i = 0; i < patch.externalLinks().size(); i++) {
-                    ProjectUpdatePatch.ExternalLink link = patch.externalLinks().get(i);
-                    // Quitamos espacios y escapamos comillas
-                    String type = link.type() != null ? link.type().replace("\"", "") : "";
-                    String url = link.url() != null ? link.url().replace("\"", "") : "";
-                    String label = link.label() != null ? link.label().replace("\"", "") : "";
-                    
-                    // Formato SIN ESPACIOS: {"type":"WEBSITE","url":"...","label":"..."}
-                    json.append("{\"type\":\"").append(type)
-                        .append("\",\"url\":\"").append(url)
-                        .append("\",\"label\":\"").append(label).append("\"}");
-                    if (i < patch.externalLinks().size() - 1) json.append(",");
+                try {
+                    // Usamos la reflexión para evitar el error de VS Code
+                    Class<?> mapperClass = Class.forName("tools.jackson.databind.ObjectMapper");
+                    Object mapper = mapperClass.getDeclaredConstructor().newInstance();
+                    java.lang.reflect.Method writeValueAsString = mapperClass.getMethod("writeValueAsString", Object.class);
+                    externalLinksJson = (String) writeValueAsString.invoke(mapper, patch.externalLinks());
+                } catch (Exception e) {
+                    throw new RuntimeException("Error al serializar los enlaces externos", e);
                 }
-                json.append("]");
-                externalLinksJson = json.toString();
             } else {
                 externalLinksJson = "[]";
             }
         }
+        
 
         return jdbcClient.sql("""
                 update public.projects

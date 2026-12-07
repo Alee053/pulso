@@ -1,5 +1,6 @@
 package com.pulso.backend.project.domain;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -30,6 +31,9 @@ public record ProjectUpdatePatch(
         boolean cityProvided,
         String department,
         boolean departmentProvided,
+        // --- A. NUEVO: Parámetros agregados al record ---
+        List<ExternalLink> externalLinks,
+        boolean externalLinksProvided,
         Limits limits) {
 
     private static final Set<String> ALLOWED_STAGES = Set.of(
@@ -48,6 +52,10 @@ public record ProjectUpdatePatch(
             int stageTokenMaxLength) {
     }
 
+    // --- A. NUEVO: Record interno para ExternalLink ---
+    public record ExternalLink(String type, String url, String label) {
+    }
+
     /**
      * Convenience constructor for application/domain callers that only need
      * to provide non-null values. JSON callers use the presence-aware form.
@@ -63,22 +71,15 @@ public record ProjectUpdatePatch(
             String department,
             Limits limits) {
         this(
-                name,
-                name != null,
-                tagline,
-                tagline != null,
-                description,
-                description != null,
-                valueProposition,
-                valueProposition != null,
-                stage,
-                stage != null,
-                sectorId,
-                sectorId != null,
-                city,
-                city != null,
-                department,
-                department != null,
+                name, name != null,
+                tagline, tagline != null,
+                description, description != null,
+                valueProposition, valueProposition != null,
+                stage, stage != null,
+                sectorId, sectorId != null,
+                city, city != null,
+                department, department != null,
+                null, false, 
                 limits);
     }
 
@@ -109,6 +110,22 @@ public record ProjectUpdatePatch(
                 "department",
                 limits.cityMaxLength(),
                 departmentProvided);
+
+        // --- B. NUEVO: Validaciones de externalLinks ---
+        if (externalLinksProvided && externalLinks != null) {
+            for (ExternalLink link : externalLinks) {
+                // Validación estricta: exige protocolo, dominio y extensión (ej. https://pulso.com)
+                if (link.url() == null || !link.url().matches("^https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}.*$")) {
+                    throw new ProjectValidationException("La URL del enlace debe ser válida (ej. https://dominio.com)");
+                }
+                if (link.type() == null || link.type().trim().isEmpty()) {
+                    throw new ProjectValidationException("El tipo de enlace es obligatorio");
+                }
+                if (link.label() == null || link.label().trim().isEmpty()) {
+                    throw new ProjectValidationException("La etiqueta del enlace es obligatoria");
+                }
+            }
+        }
     }
 
     private static String providedRequiredText(

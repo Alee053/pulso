@@ -63,16 +63,17 @@ class CurrentProjectsControllerTest {
                 .andExpect(jsonPath("$.meta.hasMore").value(false));
     }
 
-    @Test
+       @Test
     void listsOnlyTheAuthenticatedActorsProjectsWithBoundedPagination() throws Exception {
         when(repository.findActive(PROFILE_ID, 0, 2)).thenReturn(List.of(
                 new CurrentProject(PROJECT_ID, "EcoPack", "Envases reutilizables", "Descripción privada",
                         "Menos residuos", UUID.fromString("11111111-1111-1111-1111-111111111111"), "Tecnología",
                         "MVP", "Cochabamba", "Cochabamba", "OWNER", "ACTIVE", "REJECTED", "UNVERIFIED",
-                        "Completar descripción", java.time.Instant.parse("2026-11-16T18:00:00Z")),
+                        "Completar descripción", java.time.Instant.parse("2026-11-16T18:00:00Z"), null), // <-- Añadido null
                 new CurrentProject(UUID.randomUUID(), "AndeSolar", "Energía limpia", null, null,
                         UUID.fromString("22222222-2222-2222-2222-222222222222"), "Energía", "IDEA", null, null,
-                        "MEMBER", "ACTIVE", "DRAFT", "UNVERIFIED", null, null)));
+                        "MEMBER", "ACTIVE", "DRAFT", "UNVERIFIED", null, null, null))); // <-- Añadido null
+    
 
         mockMvc.perform(get("/api/v1/me/projects?offset=0&limit=1")
                 .with(jwt().jwt(token -> token.subject(PROFILE_ID.toString()))))

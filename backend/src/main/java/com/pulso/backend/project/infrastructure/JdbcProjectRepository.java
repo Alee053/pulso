@@ -22,10 +22,11 @@ import com.pulso.backend.project.domain.UpdatedProject;
 public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRepository {
 
     private final JdbcClient jdbcClient;
-
+    
+    
     public JdbcProjectRepository(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
-    }
+        }
 
     @Override
     public boolean hasActiveSector(UUID sectorId) {
@@ -102,44 +103,43 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
             UUID projectId,
             UUID authenticatedProfileId,
             ProjectUpdatePatch patch) {
+
+        // --- C. NUEVO: Serialización a JSON string antes de la consulta ---
+                String externalLinksJson = null;
+         if (patch.externalLinksProvided()) {
+            if (patch.externalLinks() != null && !patch.externalLinks().isEmpty()) {
+                try {
+                    // Usamos la reflexión para evitar el error de VS Code
+                    Class<?> mapperClass = Class.forName("tools.jackson.databind.ObjectMapper");
+                    Object mapper = mapperClass.getDeclaredConstructor().newInstance();
+                    java.lang.reflect.Method writeValueAsString = mapperClass.getMethod("writeValueAsString", Object.class);
+                    externalLinksJson = (String) writeValueAsString.invoke(mapper, patch.externalLinks());
+                } catch (Exception e) {
+                    throw new RuntimeException("Error al serializar los enlaces externos", e);
+                }
+            } else {
+                externalLinksJson = "[]";
+            }
+        }
+        
+
         return jdbcClient.sql("""
                 update public.projects
-                set name = case
-                        when :nameProvided then cast(:name as text)
-                        else name
-                    end,
-                    tagline = case
-                        when :taglineProvided then cast(:tagline as text)
-                        else tagline
-                    end,
-                    description = case
-                        when :descriptionProvided then cast(:description as text)
-                        else description
-                    end,
-                    value_proposition = case
-                        when :valuePropositionProvided then cast(:valueProposition as text)
-                        else value_proposition
-                    end,
-                    stage = case
-                        when :stageProvided then cast(:stage as text)
-                        else stage
-                    end,
-                    sector_id = case
-                        when :sectorIdProvided then cast(:sectorId as uuid)
-                        else sector_id
-                    end,
-                    city = case
-                        when :cityProvided then cast(:city as text)
-                        else city
-                    end,
-                    department = case
-                        when :departmentProvided then cast(:department as text)
-                        else department
+                set name = case when :nameProvided then cast(:name as text) else name end,
+                    tagline = case when :taglineProvided then cast(:tagline as text) else tagline end,
+                    description = case when :descriptionProvided then cast(:description as text) else description end,
+                    value_proposition = case when :valuePropositionProvided then cast(:valueProposition as text) else value_proposition end,
+                    stage = case when :stageProvided then cast(:stage as text) else stage end,
+                    sector_id = case when :sectorIdProvided then cast(:sectorId as uuid) else sector_id end,
+                    city = case when :cityProvided then cast(:city as text) else city end,
+                    department = case when :departmentProvided then cast(:department as text) else department end,
+                    external_links = case 
+                        when :externalLinksProvided then cast(:externalLinks as jsonb) 
+                        else external_links 
                     end
                 where id = :projectId
                   and exists (
-                      select 1
-                      from public.project_members member
+                      select 1 from public.project_members member
                       where member.project_id = public.projects.id
                         and member.profile_id = :authenticatedProfileId
                         and member.role in ('OWNER', 'ADMIN')
@@ -148,33 +148,14 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                   and (
                       cast(:sectorId as uuid) is null
                       or exists (
-                          select 1
-                          from public.sectors sector
-                          where sector.id = cast(:sectorId as uuid)
-                            and sector.is_active = true
+                          select 1 from public.sectors sector
+                          where sector.id = cast(:sectorId as uuid) and sector.is_active = true
                       )
                   )
                 returning
-                    id,
-                    slug,
-                    name,
-                    tagline,
-                    description,
-                    value_proposition,
-                    sector_id,
-                    stage,
-                    city,
-                    department,
-                    status,
-                    verification_status,
-                    created_by_profile_id,
-                    reviewed_by_profile_id,
-                    review_note,
-                    reviewed_at,
-                    published_at,
-                    created_at,
-                    updated_at,
-                    archived_at
+                    id, slug, name, tagline, description, value_proposition, sector_id, stage, city, department,
+                    status, verification_status, created_by_profile_id, reviewed_by_profile_id, review_note,
+                    reviewed_at, published_at, created_at, updated_at, archived_at, external_links
                 """)
                 .param("name", patch.name())
                 .param("nameProvided", patch.nameProvided())
@@ -192,6 +173,8 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                 .param("cityProvided", patch.cityProvided())
                 .param("department", patch.department())
                 .param("departmentProvided", patch.departmentProvided())
+                .param("externalLinks", externalLinksJson)
+                .param("externalLinksProvided", patch.externalLinksProvided())
                 .param("projectId", projectId)
                 .param("authenticatedProfileId", authenticatedProfileId)
                 .query(JdbcProjectRepository::mapUpdatedProject)
@@ -269,7 +252,8 @@ public class JdbcProjectRepository implements ProjectRepository, ProjectUpdateRe
                 resultSet.getObject("published_at", java.time.OffsetDateTime.class),
                 resultSet.getObject("created_at", java.time.OffsetDateTime.class),
                 resultSet.getObject("updated_at", java.time.OffsetDateTime.class),
-                resultSet.getObject("archived_at", java.time.OffsetDateTime.class));
+                resultSet.getObject("archived_at", java.time.OffsetDateTime.class),
+                resultSet.getString("external_links"));
     }
 
     private static ProjectMember mapProjectMember(ResultSet resultSet, int rowNumber)

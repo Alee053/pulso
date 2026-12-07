@@ -1,5 +1,7 @@
 package com.pulso.backend.project.domain;
 
+import java.util.List;
+import com.pulso.backend.project.domain.ProjectUpdatePatch;
 import java.util.UUID;
 import java.time.Instant;
 
@@ -19,5 +21,6 @@ public record CurrentProject(
         String status,
         String verificationStatus,
         String reviewNote,
-        Instant reviewedAt) {
+        Instant reviewedAt,
+        List<ProjectUpdatePatch.ExternalLink> externalLinks) {
 }

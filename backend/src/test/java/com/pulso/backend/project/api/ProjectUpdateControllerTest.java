@@ -399,6 +399,7 @@ class ProjectUpdateControllerTest {
                 createdAt.plusDays(2),
                 createdAt,
                 updatedAt,
-                createdAt.plusDays(3));
-    }
-}
+                createdAt.plusDays(3),
+                null);
+        }
+ }

@@ -96,7 +96,11 @@
             </div>
             <div class="flex-1 min-w-[150px]">
               <input formControlName="label" class="field-input text-sm" [placeholder]="strings.labelPlaceholder">
+              @if (linkGroup.get('label')?.invalid && linkGroup.get('label')?.touched) {
+          <p class="text-xs text-[var(--color-error)] mt-1">La etiqueta es obligatoria.</p>
+              }
             </div>
+
            <button type="button" class="contact-button text-[var(--color-error)] mt-1" (click)="removeExternalLink(i)">
               {{ strings.remove }}
             </button>

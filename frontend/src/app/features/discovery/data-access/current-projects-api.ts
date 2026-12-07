@@ -31,7 +31,8 @@ export class CurrentProjectsApi {
             || !['OWNER', 'ADMIN', 'MEMBER'].includes(project.role)
             || project.membershipStatus !== 'ACTIVE'
             || (project.status !== undefined && !projectStatuses.includes(project.status))
-            || (project.reviewNote !== undefined && project.reviewNote !== null && typeof project.reviewNote !== 'string'))) {
+            || (project.reviewNote !== undefined && project.reviewNote !== null && typeof project.reviewNote !== 'string')
+            || (project.externalLinks !== undefined && !Array.isArray(project.externalLinks)))) { // <-- NUEVO
           throw new Error('Invalid current projects response')
         }
         return {
@@ -46,6 +47,7 @@ export class CurrentProjectsApi {
             ...(project.verificationStatus !== undefined ? { verificationStatus: project.verificationStatus } : {}),
             ...(project.reviewNote !== undefined ? { reviewNote: project.reviewNote } : {}),
             ...(project.reviewedAt !== undefined ? { reviewedAt: project.reviewedAt } : {}),
+            externalLinks: project.externalLinks || [], // <-- NUEVO
           })),
           meta: { offset: page.meta.offset, limit: page.meta.limit, hasMore: page.meta.hasMore },
         }

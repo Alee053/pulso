@@ -25,7 +25,8 @@ describe('CurrentProjectsApi', () => {
       meta: { offset: 20, limit: 20, hasMore: false } })
     expect(await result).toEqual({ data: [{ projectId: 'p1', name: 'EcoPack', tagline: 'Envases reutilizables',
       description: 'Descripción', valueProposition: 'Menos residuos', sectorId: 'sector-1', sectorName: 'Tecnología', stage: 'MVP',
-      city: 'Cochabamba', department: null, role: 'ADMIN', membershipStatus: 'ACTIVE' }],
+      city: 'Cochabamba', department: null, role: 'ADMIN', membershipStatus: 'ACTIVE',
+      externalLinks: [] }], // <-- AÑADIDO AQUÍ
       meta: { offset: 20, limit: 20, hasMore: false } })
     http.verify()
   })

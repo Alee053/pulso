@@ -120,4 +120,30 @@ describe('ProjectManagementComponent', () => {
     http.expectNone('http://localhost:8080/api/v1/projects/project-1')
     http.verify()
   })
+  it('shows the remaining links after removing one that is not the last', () => {
+    const { fixture } = setup({ ...project, externalLinks: [
+      { type: 'WEBSITE', url: 'https://ecopack.bo', label: 'Sitio web' },
+      { type: 'LINKEDIN', url: 'https://www.linkedin.com/company/ecopack', label: 'LinkedIn' },
+      { type: 'OTHER', url: 'https://ecopack.bo/blog', label: 'Blog' },
+    ] })
+    fixture.componentInstance.beginEdit()
+    fixture.detectChanges()
+
+    fixture.componentInstance.removeExternalLink(0)
+    fixture.detectChanges()
+
+    const shown = Array.from(fixture.nativeElement.querySelectorAll('[formarrayname="externalLinks"] input[formcontrolname="label"]'))
+      .map((input) => (input as HTMLInputElement).value)
+    expect(shown).toEqual(['LinkedIn', 'Blog'])
+    expect(fixture.componentInstance.externalLinks.value.map((link: { label: string }) => link.label)).toEqual(['LinkedIn', 'Blog'])
+  })
+
+  it('rejects a blank link label', () => {
+    const { fixture } = setup()
+    fixture.componentInstance.beginEdit()
+    fixture.componentInstance.addExternalLink()
+    fixture.componentInstance.externalLinks.at(0).patchValue({ url: 'https://ecopack.bo', label: '   ' })
+
+    expect(fixture.componentInstance.externalLinks.at(0).get('label')?.invalid).toBe(true)
+  })
 })

@@ -56,7 +56,7 @@ export class ProjectManagementComponent {
     const linkGroup = new FormGroup({
       type: new FormControl('WEBSITE', { nonNullable: true, validators: [Validators.required] }),
       url: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$/)] }),
-      label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+      label: new FormControl('', { nonNullable: true, validators: [Validators.required, requiredTrimmedText] }),
     })
     this.externalLinks.push(linkGroup)
   }
@@ -87,7 +87,7 @@ export class ProjectManagementComponent {
         this.externalLinks.push(new FormGroup({
           type: new FormControl(link.type, { nonNullable: true, validators: [Validators.required] }),
           url: new FormControl(link.url, { nonNullable: true, validators: [Validators.required, Validators.pattern(/^https?:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}.*$/)] }),
-          label: new FormControl(link.label, { nonNullable: true, validators: [Validators.required] }),
+          label: new FormControl(link.label, { nonNullable: true, validators: [Validators.required, requiredTrimmedText] }),
         }))
       }
     }

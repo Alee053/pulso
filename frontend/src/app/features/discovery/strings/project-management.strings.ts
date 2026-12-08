@@ -21,6 +21,7 @@ export const projectManagementStrings = defineStrings({
   linkLabel: 'Etiqueta',
   linkType: 'Tipo',
   invalidUrl: 'Debe ser una URL válida (http/https)',
+  labelRequired: 'La etiqueta es obligatoria.',
   remove: 'Eliminar',
   // NUEVOS TEXTOS
   website: 'Sitio Web',
@@ -68,6 +69,7 @@ export const projectManagementStrings = defineStrings({
   linkLabel: 'Label',
   linkType: 'Type',
   invalidUrl: 'Must be a valid URL (http/https)',
+  labelRequired: 'A label is required.',
   remove: 'Remove',
   // NUEVOS TEXTOS
   website: 'Website',

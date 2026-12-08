@@ -31,18 +31,16 @@ public record ProjectUpdatePatch(
         boolean cityProvided,
         String department,
         boolean departmentProvided,
-        // --- A. NUEVO: Parámetros agregados al record ---
         List<ExternalLink> externalLinks,
         boolean externalLinksProvided,
         Limits limits) {
 
     private static final Set<String> ALLOWED_STAGES = Set.of(
-            "IDEA",
-            "PROTOTYPE",
-            "MVP",
-            "EARLY_STAGE",
-            "GROWING",
-            "ESTABLISHED");
+            "IDEA", "PROTOTYPE", "MVP", "EARLY_STAGE", "GROWING", "ESTABLISHED");
+
+    // --- NUEVO: Tipos de enlace permitidos ---
+    private static final Set<String> ALLOWED_LINK_TYPES = Set.of(
+            "WEBSITE", "LINKEDIN", "TWITTER", "FACEBOOK", "INSTAGRAM", "OTHER");
 
     public record Limits(
             int nameMaxLength,
@@ -52,7 +50,6 @@ public record ProjectUpdatePatch(
             int stageTokenMaxLength) {
     }
 
-    // --- A. NUEVO: Record interno para ExternalLink ---
     public record ExternalLink(String type, String url, String label) {
     }
 
@@ -111,16 +108,24 @@ public record ProjectUpdatePatch(
                 limits.cityMaxLength(),
                 departmentProvided);
 
-        // --- B. NUEVO: Validaciones de externalLinks ---
+        // --- Validaciones de externalLinks ---
         if (externalLinksProvided && externalLinks != null) {
             for (ExternalLink link : externalLinks) {
-                // Validación estricta: exige protocolo, dominio y extensión (ej. https://pulso.com)
+                // 1. Validar URL
                 if (link.url() == null || !link.url().matches("^https?://[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}.*$")) {
                     throw new ProjectValidationException("La URL del enlace debe ser válida (ej. https://dominio.com)");
                 }
+                
+                // 2. Validar Tipo (NUEVO)
                 if (link.type() == null || link.type().trim().isEmpty()) {
                     throw new ProjectValidationException("El tipo de enlace es obligatorio");
                 }
+                String normalizedType = link.type().trim().toUpperCase(Locale.ROOT);
+                if (!ALLOWED_LINK_TYPES.contains(normalizedType)) {
+                    throw new ProjectValidationException("Tipo de enlace no permitido: " + link.type());
+                }
+
+                // 3. Validar Etiqueta
                 if (link.label() == null || link.label().trim().isEmpty()) {
                     throw new ProjectValidationException("La etiqueta del enlace es obligatoria");
                 }

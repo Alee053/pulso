@@ -74,7 +74,7 @@
       </div>
 
       <div formArrayName="externalLinks">
-        @for (linkGroup of externalLinks.controls; track $index; let i = $index) {
+        @for (linkGroup of externalLinks.controls; track linkGroup; let i = $index) {
           <div [formGroupName]="i" class="flex flex-wrap gap-2 mb-2 items-start bg-[var(--color-surface)] p-2 rounded">
             <!-- Select de Tipo -->
             <div class="w-32">
@@ -96,8 +96,11 @@
             </div>
             <div class="flex-1 min-w-[150px]">
               <input formControlName="label" class="field-input text-sm" [placeholder]="strings.labelPlaceholder">
+              @if (linkGroup.get('label')?.invalid && linkGroup.get('label')?.touched) {
+                <p class="text-xs text-[var(--color-error)] mt-1">{{ strings.labelRequired }}</p>
+              }
             </div>
-           <button type="button" class="contact-button text-[var(--color-error)] mt-1" (click)="removeExternalLink(i)">
+            <button type="button" class="contact-button text-[var(--color-error)] mt-1" (click)="removeExternalLink(i)">
               {{ strings.remove }}
             </button>
           </div>

@@ -26,12 +26,13 @@
       </button>
     </div>
   } @else if (auth.isConfigured) {
-    <form class="mt-6 grid gap-5" (submit)="submit($event)">
+    <form class="mt-6 grid gap-5" novalidate (submit)="submit($event)">
       <div>
         <label class="field-label" for="auth-email">{{ strings.emailLabel }}</label>
         <input id="auth-email" class="field-input" type="email" name="email" autocomplete="email" required
                [placeholder]="strings.emailPlaceholder" [value]="email" (input)="email = $any($event.target).value"
-               [attr.aria-describedby]="messageIsError() ? 'auth-feedback' : null" />
+               [attr.aria-invalid]="invalidField() === 'email' ? 'true' : null"
+               [attr.aria-describedby]="messageIsError() && invalidField() !== 'password' ? 'auth-feedback' : null" />
       </div>
       <div>
         <div class="flex items-center justify-between gap-2">
@@ -45,6 +46,7 @@
                [placeholder]="mode() === 'sign-up' ? strings.passwordPlaceholder : strings.signInPasswordPlaceholder"
                [value]="password" (input)="password = $any($event.target).value"
                [attr.aria-describedby]="passwordDescription"
+               [attr.aria-invalid]="invalidField() === 'password' ? 'true' : null"
                [attr.minlength]="strings.passwordMinLength" />
         @if (mode() === 'sign-up') {
           <p id="auth-password-hint" class="field-hint">{{ strings.passwordHint }}</p>

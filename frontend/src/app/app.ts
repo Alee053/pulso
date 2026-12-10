@@ -199,6 +199,7 @@ export class AppComponent implements OnInit {
         }
         const path = view === 'requests' ? requestInboxHref('received') : '/'
         this.setDestination(path, view)
+        if (view === 'discover') this.session.clearSearch()
         this.session.goToView(view)
     }
 

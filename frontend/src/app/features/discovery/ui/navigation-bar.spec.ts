@@ -24,6 +24,25 @@ describe('NavigationBarComponent', () => {
     expect(el.querySelector('.notice-link')?.getAttribute('aria-label')).toBe('Notifications, 2 unread')
   })
 
+  it.each(['desktop-nav__brand', 'mobile-brand'])('offers %s as a native, translated button to Discover', (brandClass) => {
+    const fixture = TestBed.createComponent(NavigationBarComponent)
+    fixture.componentRef.setInput('activeView', 'saved')
+    fixture.detectChanges()
+    const navigate = vi.fn()
+    fixture.componentInstance.navigated.subscribe(navigate)
+    const root: HTMLElement = fixture.nativeElement
+    const brand = root.querySelector<HTMLButtonElement>(`button.${brandClass}`)!
+    expect(brand).toBeInstanceOf(HTMLButtonElement)
+    expect(brand.type).toBe('button')
+    expect(brand.tabIndex).toBe(0)
+    expect(brand.getAttribute('aria-label')).toBe('Pulso: ir a Descubrir')
+    brand.click()
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('discover')
+    currentLanguage.set('en')
+    fixture.detectChanges()
+    expect(brand.getAttribute('aria-label')).toBe('Pulso: go to Discover')
+  })
+
   it('keeps Messages directly reachable and current on mobile and desktop inside a thread', () => {
     const fixture = TestBed.createComponent(NavigationBarComponent)
     history.replaceState(null, '', '/conversaciones/00000000-0000-4000-8000-000000000001')

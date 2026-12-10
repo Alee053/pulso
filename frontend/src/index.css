@@ -458,6 +458,19 @@ input[type="radio"] {
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
+.mobile-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+.mobile-brand:hover {
+  background: var(--color-surface-raised);
+}
+.mobile-brand:focus-visible {
+  outline-offset: -2px;
+}
 .workspace-crumb {
   display: none;
 }
@@ -648,6 +661,14 @@ input[type="radio"] {
     display: flex;
     align-items: center;
     padding-inline: 0.7rem;
+    border-radius: var(--radius-sm);
+    text-align: left;
+  }
+  .desktop-nav__brand:hover {
+    background: var(--color-surface-raised);
+  }
+  .desktop-nav__brand:focus-visible {
+    outline-offset: -4px;
   }
   .desktop-nav__menu {
     display: flex;

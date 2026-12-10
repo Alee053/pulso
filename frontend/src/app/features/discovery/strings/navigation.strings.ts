@@ -3,6 +3,7 @@ import { defineStrings } from '../../../core/i18n/define-strings'
 export const navigationStrings = defineStrings(
   {
     discover: 'Descubrir',
+    brandDiscover: 'Pulso: ir a Descubrir',
     createProject: 'Crear proyecto',
     teams: 'Mis equipos',
     requests: 'Solicitudes',
@@ -20,6 +21,7 @@ export const navigationStrings = defineStrings(
   },
   {
     discover: 'Discover',
+    brandDiscover: 'Pulso: go to Discover',
     createProject: 'Create project',
     teams: 'My teams',
     requests: 'Requests',

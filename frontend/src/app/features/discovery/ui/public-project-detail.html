@@ -1,10 +1,14 @@
-<div class="modal-backdrop" (click)="handleBackdropClick($event)">
+<div class="modal-backdrop" [class.modal-backdrop--workspace]="workspaceNavigation" (click)="handleBackdropClick($event)">
   <section class="detail-modal project-sheet" role="dialog" aria-modal="true" aria-labelledby="public-project-detail-title">
     <header class="project-sheet__toolbar">
       <h1 id="public-project-detail-title">{{ strings.publicTitle }}</h1>
       <button type="button" class="icon-button" (click)="close()" [attr.aria-label]="strings.publicCloseAria">
         <pulso-icon name="x" [size]="19" />
       </button>
+      @if (workspaceNavigation) {
+        <button type="button" class="project-sheet__brand" [attr.aria-label]="navigation.brandDiscover"
+                (click)="discoverRequested.emit()"><pulso-brand-mark /></button>
+      }
     </header>
 
     @if (isLoading) {

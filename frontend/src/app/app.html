@@ -218,6 +218,8 @@
 
                 <pulso-public-project-detail *ngSwitchCase="'detail'"
                                              [projectId]="session.selectedProjectId() || ''"
+                                             [workspaceNavigation]="true"
+                                             (discoverRequested)="navigateTo('discover')"
                                              (closed)="session.closeProjectDetail()" />
             </ng-container>
         </div>
@@ -225,6 +227,8 @@
         <pulso-public-project-detail *ngIf="selectedStartup() as startup"
                                     [projectId]="startup.id"
                                     [recommendation]="session.getReason(startup)"
+                                    [workspaceNavigation]="true"
+                                    (discoverRequested)="navigateTo('discover')"
                                     (closed)="closeStartup()" />
     </div>
 </ng-template>
@@ -232,7 +236,10 @@
 </ng-template>
 
 @if (!invitation.requested() && !auth.isLoading() && linkedProjectId(); as projectId) {
-    <pulso-public-project-detail [projectId]="projectId" (closed)="closeWorkspaceLink()" />
+    <pulso-public-project-detail [projectId]="projectId"
+                                 [workspaceNavigation]="!!auth.session() && session.hasStarted() && !session.isEditingPreferences()"
+                                 (discoverRequested)="navigateTo('discover')"
+                                 (closed)="closeWorkspaceLink()" />
 }
 
 <ng-template #viewLoading>

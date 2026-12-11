@@ -32,6 +32,12 @@
   font-size: 0.8125rem;
 }
 
+.thread-connection {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
 .thread-control {
   display: grid;
   place-items: center;

@@ -24,10 +24,13 @@ class SendTextMessageTest {
     private final InMemoryConversationMessageRepository repository =
             new InMemoryConversationMessageRepository(CONVERSATION_ID, SENDER_ID, RECIPIENT_ID);
     private final RecordingNotificationPublisher notifications = new RecordingNotificationPublisher();
+    private final RecordingConversationMessageEventPublisher messageEvents =
+            new RecordingConversationMessageEventPublisher();
     private final SendTextMessage sendTextMessage = new SendTextMessage(
             repository,
             new MessageProperties(0, 20, 50, 100000, 50),
-            notifications);
+            notifications,
+            messageEvents);
 
     @Test
     void anActiveParticipantSendsATextMessageAsSent() {
@@ -41,6 +44,7 @@ class SendTextMessageTest {
         assertThat(repository.messages).containsExactly(message);
         assertThat(notifications.messages).containsExactly(
                 new RecordingNotificationPublisher.MessageSent(CONVERSATION_ID, message.id(), SENDER_ID));
+        assertThat(messageEvents.messages).containsExactly(message);
     }
 
     @Test
@@ -50,6 +54,7 @@ class SendTextMessageTest {
 
         assertThat(repository.appendCalls).isZero();
         assertThat(notifications.isEmpty()).isTrue();
+        assertThat(messageEvents.messages).isEmpty();
     }
 
     @Test
@@ -87,6 +92,7 @@ class SendTextMessageTest {
 
         assertThat(repository.appendCalls).isZero();
         assertThat(notifications.isEmpty()).isTrue();
+        assertThat(messageEvents.messages).isEmpty();
     }
 
     @Test

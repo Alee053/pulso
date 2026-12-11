@@ -35,6 +35,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.pulso.backend.config.MessageProperties;
 import com.pulso.backend.messaging.application.ConversationNotActiveException;
 import com.pulso.backend.messaging.application.ConversationNotFoundException;
+import com.pulso.backend.messaging.application.ConversationLiveAccess;
 import com.pulso.backend.messaging.application.ListConversationMessages;
 import com.pulso.backend.messaging.application.MessagePage;
 import com.pulso.backend.messaging.application.MessagingBlockedException;
@@ -63,6 +64,7 @@ class JdbcConversationMessageRepositoryTest {
     private TransactionTemplate transactionTemplate;
     private SendTextMessage sendTextMessage;
     private ListConversationMessages listMessages;
+    private ConversationLiveAccess liveAccess;
 
     @BeforeEach
     void setUp() throws SQLException, IOException {
@@ -73,10 +75,12 @@ class JdbcConversationMessageRepositoryTest {
         jdbcClient = JdbcClient.create(dataSource);
         transactionTemplate = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         JdbcConversationMessageRepository repository = new JdbcConversationMessageRepository(jdbcClient);
+        liveAccess = new JdbcConversationLiveAccess(jdbcClient);
         sendTextMessage = new SendTextMessage(
                 repository,
                 new MessageProperties(0, 20, 50, 100000, 100),
-                new RecordingNotificationPublisher());
+                new RecordingNotificationPublisher(),
+                message -> {});
         listMessages = new ListConversationMessages(repository);
 
         jdbcClient.sql("""
@@ -88,7 +92,13 @@ class JdbcConversationMessageRepositoryTest {
                 """).update();
         jdbcClient.sql("drop function if exists public.validate_message_sender() cascade").update();
         jdbcClient.sql("drop function if exists public.protect_message_identity() cascade").update();
-        jdbcClient.sql("create table public.profiles (id uuid primary key)").update();
+        jdbcClient.sql("""
+                create table public.profiles (
+                  id uuid primary key,
+                  account_status text not null default 'ACTIVE',
+                  deleted_at timestamptz
+                )
+                """).update();
         jdbcClient.sql("""
                 create table public.conversations (
                   id uuid primary key,
@@ -236,6 +246,39 @@ class JdbcConversationMessageRepositoryTest {
 
         assertThat(page.messages()).isEmpty();
         assertThat(page.hasMore()).isFalse();
+    }
+
+    @Test
+    void liveSubscriptionsAndRecipientsRequireAnActiveParticipantAndConversation() {
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, FIRST_ID)).isTrue();
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, OUTSIDER_ID)).isFalse();
+        assertThat(liveAccess.findAuthorizedRecipients(CONVERSATION_ID))
+                .containsExactly(FIRST_ID, SECOND_ID);
+
+        markAsLeft(SECOND_ID);
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, SECOND_ID)).isFalse();
+        assertThat(liveAccess.findAuthorizedRecipients(CONVERSATION_ID)).containsExactly(FIRST_ID);
+    }
+
+    @Test
+    void liveSubscriptionsAndRecipientsRespectConversationStatusAndProfileBlocks() {
+        insertBlock(FIRST_ID, SECOND_ID);
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, FIRST_ID)).isFalse();
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, SECOND_ID)).isFalse();
+        assertThat(liveAccess.findAuthorizedRecipients(CONVERSATION_ID)).isEmpty();
+
+        jdbcClient.sql("delete from public.profile_blocks").update();
+        jdbcClient.sql("update public.profiles set account_status = 'SUSPENDED' where id = :id")
+                .param("id", SECOND_ID)
+                .update();
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, SECOND_ID)).isFalse();
+        assertThat(liveAccess.findAuthorizedRecipients(CONVERSATION_ID)).containsExactly(FIRST_ID);
+
+        jdbcClient.sql("update public.conversations set status = 'ARCHIVED' where id = :id")
+                .param("id", CONVERSATION_ID)
+                .update();
+        assertThat(liveAccess.canSubscribe(CONVERSATION_ID, FIRST_ID)).isFalse();
+        assertThat(liveAccess.findAuthorizedRecipients(CONVERSATION_ID)).isEmpty();
     }
 
     @Test

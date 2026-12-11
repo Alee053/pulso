@@ -26,7 +26,8 @@ class ListConversationMessagesTest {
     private final SendTextMessage sendTextMessage = new SendTextMessage(
             repository,
             new MessageProperties(0, 20, 50, 100000, 100),
-            new RecordingNotificationPublisher());
+            new RecordingNotificationPublisher(),
+            message -> {});
 
     @Test
     void returnsMessagesFromOldestToNewestWithPaginationMetadata() {

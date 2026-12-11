@@ -68,6 +68,7 @@ public class SecurityConfig {
                                 "/actuator/health/readiness",
                                 "/actuator/info")
                         .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/ws").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/startups").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/admin/project-reviews").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/project-reviews/*/decision").authenticated()

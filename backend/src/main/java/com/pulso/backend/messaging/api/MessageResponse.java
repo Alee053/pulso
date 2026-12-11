@@ -16,7 +16,7 @@ public record MessageResponse(
         OffsetDateTime editedAt,
         OffsetDateTime deletedAt) {
 
-    static MessageResponse from(Message message) {
+    public static MessageResponse from(Message message) {
         return new MessageResponse(
                 message.id(),
                 message.conversationId(),

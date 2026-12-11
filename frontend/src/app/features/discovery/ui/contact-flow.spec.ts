@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { type Type } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
+import { NEVER } from 'rxjs'
 import { describe, expect, it } from 'vitest'
+import { ConversationLiveUpdates } from '../data-access/conversation-live-updates'
 import { ConnectionRequestFormComponent } from './connection-request-form'
 import { ConversationViewComponent } from './conversation-view'
 import { NotificationsViewComponent } from './notifications-view'
@@ -11,7 +13,11 @@ import type { InboxNotification } from '../domain/communication'
 const api = 'http://localhost:8080/api/v1'
 
 function setup<T>(component: Type<T>) {
-  TestBed.configureTestingModule({ imports: [component], providers: [provideHttpClient(), provideHttpClientTesting()] })
+  TestBed.configureTestingModule({ imports: [component], providers: [
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    { provide: ConversationLiveUpdates, useValue: { watch: () => NEVER } },
+  ] })
   const fixture = TestBed.createComponent(component)
   return { fixture, root: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) }
 }

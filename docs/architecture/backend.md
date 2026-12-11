@@ -88,7 +88,12 @@ send `TEXT` messages and read its ordered history. The sender comes from the
 validated JWT and authorization comes from persisted participation, so a user
 outside the conversation can neither read nor send. See
 [conversation messages](./conversation-messages.md) for the access boundary,
-pagination, and message states.
+pagination, live STOMP delivery, and message states. The HTTP transaction emits
+the persisted message only after commit. Each WebSocket `CONNECT` validates a
+Supabase bearer token; every private conversation subscription is checked
+against current PostgreSQL participant, conversation, profile, and block
+state. The in-process simple broker is suitable for one backend instance; a
+multi-instance deployment requires a shared broker.
 
 The `notification/` feature package records a notice when a connection request
 is received or answered and when a message arrives, and lets each person list

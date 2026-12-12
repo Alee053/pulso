@@ -96,6 +96,7 @@ These are deep-module seams: the caller-facing surface is small, while the modul
 ### Data access
 
 - Keep HTTP clients, Auth session storage, analytics, and retry policy behind feature data-access modules. Product preferences and discovery interactions are stored by the backend; the browser does not keep a second product-data copy in local storage.
+- Conversation sends and history remain on the backend HTTP adapter. The live update adapter authenticates STOMP `CONNECT` with the current Supabase access token, subscribes only to the current conversation's private user queue, and uses exponential reconnect plus paginated REST history recovery. It merges by message ID and uses `wss` for secure pages.
 - Map transport DTOs to frontend domain types at the adapter seam. Backend field names and nullable transport details must not spread through templates.
 - Keep API base URLs and public Auth configuration in the build configuration,
   never in UI components. Missing public Auth values leave the gateway

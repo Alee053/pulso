@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
+import { Subject } from 'rxjs'
 import { describe, expect, it } from 'vitest'
+import { ConversationLiveUpdates, type ConversationLiveUpdate } from '../data-access/conversation-live-updates'
 import { ConversationViewComponent } from './conversation-view'
 
 const conversationId = 'conversation-1'
@@ -10,15 +12,25 @@ const otherProfileId = 'profile-other'
 const messagesUrl = `http://localhost:8080/api/v1/conversations/${conversationId}/messages`
 
 function setup() {
+  const updates = new Subject<ConversationLiveUpdate>()
   TestBed.configureTestingModule({
     imports: [ConversationViewComponent],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: ConversationLiveUpdates, useValue: { watch: () => updates.asObservable() } },
+    ],
   })
   const fixture = TestBed.createComponent(ConversationViewComponent)
   fixture.componentRef.setInput('conversationId', conversationId)
   fixture.componentRef.setInput('profileId', currentProfileId)
   fixture.detectChanges()
-  return { fixture, root: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) }
+  return {
+    fixture,
+    root: fixture.nativeElement as HTMLElement,
+    http: TestBed.inject(HttpTestingController),
+    updates,
+  }
 }
 
 function message(overrides: Record<string, unknown> = {}) {
@@ -35,6 +47,13 @@ function loadMessages(fixture: ReturnType<typeof setup>['fixture'], http: HttpTe
     meta: { offset: 0, limit: 20, hasMore: false },
   })
   fixture.detectChanges()
+}
+
+function liveMessage(id: string, body: string, createdAt: string, senderProfileId = otherProfileId) {
+  return {
+    id, conversationId, senderProfileId, messageType: 'TEXT' as const,
+    status: 'SENT' as const, body, createdAt, editedAt: null, deletedAt: null,
+  }
 }
 
 describe('ConversationViewComponent', () => {
@@ -87,9 +106,10 @@ describe('ConversationViewComponent', () => {
 
   it('shows a confirmed send immediately across a gap and reconciles it when more history arrives', () => {
     const { fixture, root, http } = setup()
-    const earlier = message({ id: 'earlier', body: 'Primero' })
-    const between = message({ id: 'between', body: 'Segundo' })
-    const delivered = message({ id: 'delivered', body: 'Recibido', senderProfileId: currentProfileId })
+    const earlier = message({ id: 'earlier', body: 'Primero', createdAt: '2026-11-21T10:00:00Z' })
+    const between = message({ id: 'between', body: 'Segundo', createdAt: '2026-11-21T10:01:00Z' })
+    const delivered = message({ id: 'delivered', body: 'Recibido', senderProfileId: currentProfileId,
+      createdAt: '2026-11-21T10:02:00Z' })
     http.expectOne(messagesUrl + '?offset=0').flush({ data: [earlier], meta: { offset: 0, limit: 1, hasMore: true } })
     fixture.detectChanges()
     const field = root.querySelector<HTMLTextAreaElement>('#message-body')!
@@ -107,6 +127,39 @@ describe('ConversationViewComponent', () => {
     expect([...root.querySelectorAll('.bubble')].map(bubble => bubble.textContent?.trim()))
       .toEqual(['Primero', 'Segundo', 'Recibido'])
     expect(root.querySelector('.history-gap')).toBeNull()
+    http.verify()
+  })
+
+  it('receives live messages and recovers paginated history without duplicates or a manual refresh', () => {
+    const { fixture, root, http, updates } = setup()
+    const first = liveMessage('first', 'Primero', '2026-11-21T10:00:00Z')
+    const middle = liveMessage('middle', 'Segundo', '2026-11-21T10:02:00Z')
+    const newest = liveMessage('newest', 'En tiempo real', '2026-11-21T10:03:00Z', currentProfileId)
+    http.expectOne(`${messagesUrl}?offset=0`).flush({
+      data: [first], meta: { offset: 0, limit: 1, hasMore: true },
+    })
+    fixture.detectChanges()
+
+    updates.next({ type: 'message', message: newest })
+    fixture.detectChanges()
+    updates.next({ type: 'message', message: newest })
+    fixture.detectChanges()
+    expect([...root.querySelectorAll('.bubble')].map(bubble => bubble.textContent?.trim()))
+      .toEqual(['Primero', 'En tiempo real'])
+
+    updates.next({ type: 'connected' })
+    http.expectOne(`${messagesUrl}?offset=1`).flush({
+      data: [middle], meta: { offset: 1, limit: 1, hasMore: true },
+    })
+    http.expectOne(`${messagesUrl}?offset=2`).flush({
+      data: [newest], meta: { offset: 2, limit: 1, hasMore: false },
+    })
+    fixture.detectChanges()
+
+    expect([...root.querySelectorAll('.bubble')].map(bubble => bubble.textContent?.trim()))
+      .toEqual(['Primero', 'Segundo', 'En tiempo real'])
+    expect(root.querySelectorAll('.message')).toHaveLength(3)
+    expect([...root.querySelectorAll('button')].some(button => button.textContent?.includes('Actualizar'))).toBe(false)
     http.verify()
   })
 

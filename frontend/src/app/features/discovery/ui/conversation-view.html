@@ -6,11 +6,8 @@
     <h2 #heading tabindex="-1">{{ projectName() || strings.title }}</h2>
     @if (context(); as detail) { <p>{{ detail }}</p> }
   </div>
-  @if (loaded() && !hasMore()) {
-    <button type="button" class="thread-control" [disabled]="loading() || sending()" (click)="loadMore()"
-            [attr.aria-label]="strings.refresh" [title]="strings.refresh">
-      <pulso-icon name="rotate-ccw" [size]="17" />
-    </button>
+  @if (connectionState() === 'reconnecting') {
+    <span class="thread-connection" role="status">{{ strings.reconnecting }}</span>
   }
 </header>
 
@@ -60,7 +57,7 @@
     <div class="thread-feedback">
       <p role="alert">{{ strings[error] }}</p>
       @if (error === 'loadFailed') {
-        <button type="button" class="contact-button" (click)="loadMore()">{{ common.retry }}</button>
+        <button type="button" class="contact-button" (click)="retryLoad()">{{ common.retry }}</button>
       }
     </div>
   } @else if (hasMore() && historyLength() === messages().length) {

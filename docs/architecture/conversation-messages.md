@@ -89,6 +89,40 @@ Reading is allowed in any conversation status, so history stays available after
 a conversation is archived, blocked or closed. It requires an active
 participation: a participant who left can no longer read or send.
 
+## Live delivery
+
+The HTTP API remains the source of truth. Angular sends messages through the
+same `POST` endpoint and opens the same paginated history through `GET`. After
+the message transaction commits, the backend publishes the persisted message
+to each currently authorized participant's private STOMP queue at
+`/user/queue/conversations/{conversationId}`. A rollback produces no event.
+
+The WebSocket handshake is `GET /ws`. The browser sends the current Supabase
+access token as a `Bearer` native header on STOMP `CONNECT`; credentials never
+appear in the URL. Spring validates it with the configured JWT decoder and
+binds the session principal to its UUID subject until token expiry. Each STOMP
+subscription is rechecked against PostgreSQL: the profile and conversation
+must be active, the profile must still participate, and neither direction of
+the profile pair may be blocked. The server does not accept client `SEND`
+frames or subscriptions outside that private queue. A caller who cannot
+subscribe receives no conversation data.
+
+The Angular adapter refreshes the token before each connection attempt,
+reconnects with exponential backoff, and reads REST history to the newest page
+after every successful connection. It merges live and historical rows by
+message ID and orders them by `created_at`, then ID, so delivery and recovery
+can overlap safely. REST send failures remain visible; a lost send response can
+still make a later user retry create another message because the HTTP contract
+does not yet accept an idempotency key.
+
+`/ws` uses the configured `CORS_ALLOWED_ORIGINS` allowlist. On a local HTTP
+page the adapter connects with `ws`; on an HTTPS page or with an HTTPS API base
+it uses `wss`, relying on the deployment's TLS-terminating proxy. The current
+Spring simple broker keeps subscriptions in application memory and is intended
+for a single backend instance. A multi-instance deployment needs a shared STOMP
+broker before horizontal scaling; the REST API and PostgreSQL remain the
+recovery path during socket interruptions.
+
 ## Access boundary
 
 Only an active participant can read or send. A user who is not a participant,

@@ -19,14 +19,17 @@ public class SendTextMessage {
     private final ConversationMessageRepository repository;
     private final MessageProperties properties;
     private final NotificationPublisher notifications;
+    private final ConversationMessageEventPublisher messageEvents;
 
     public SendTextMessage(
             ConversationMessageRepository repository,
             MessageProperties properties,
-            NotificationPublisher notifications) {
+            NotificationPublisher notifications,
+            ConversationMessageEventPublisher messageEvents) {
         this.repository = repository;
         this.properties = properties;
         this.notifications = notifications;
+        this.messageEvents = messageEvents;
     }
 
     @Transactional
@@ -51,6 +54,7 @@ public class SendTextMessage {
 
         Message message = repository.appendText(conversationId, authenticatedProfileId, content.value());
         notifications.messageSent(conversationId, message.id(), authenticatedProfileId);
+        messageEvents.messagePersisted(message);
         return message;
     }
 }

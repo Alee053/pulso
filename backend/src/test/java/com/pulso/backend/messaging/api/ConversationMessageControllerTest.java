@@ -211,7 +211,7 @@ class ConversationMessageControllerTest {
                 .build();
         return MockMvcBuilders
                 .standaloneSetup(new ConversationMessageController(
-                        new SendTextMessage(repository, PROPERTIES, new RecordingNotificationPublisher()),
+                        new SendTextMessage(repository, PROPERTIES, new RecordingNotificationPublisher(), message -> {}),
                         new ListConversationMessages(repository),
                         PROPERTIES))
                 .setControllerAdvice(new ApiExceptionHandler())

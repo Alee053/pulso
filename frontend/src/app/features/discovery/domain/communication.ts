@@ -6,6 +6,7 @@ export interface PageWindow {
 
 export interface ConversationMessage {
   id: string
+  conversationId?: string
   senderProfileId: string
   status: 'SENT' | 'EDITED' | 'DELETED'
   body: string | null

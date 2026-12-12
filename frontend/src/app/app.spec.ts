@@ -99,6 +99,133 @@ describe('AppComponent', () => {
     fixture.destroy()
   })
 
+  it.each([
+    ['saved', '/', 'pulso-saved-view', 'desktop-nav__brand'],
+    ['messages', '/conversaciones', 'pulso-messages-view', 'desktop-nav__brand'],
+    ['saved', '/', 'pulso-saved-view', 'mobile-brand'],
+    ['messages', '/conversaciones', 'pulso-messages-view', 'mobile-brand'],
+  ])('returns from %s (%s, %s) to Discover through %s and restores both history entries', async (view, path, selector, brandClass) => {
+    history.replaceState({ pulsoView: view }, '', path)
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.goToView = vi.fn((destination: string) => session.activeView.set(destination))
+    session.searchQuery.set('solar')
+    session.clearSearch = vi.fn(() => session.searchQuery.set(''))
+    const auth = createAuthStub()
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+    const fixture = TestBed.createComponent(AppComponent)
+    const root: HTMLElement = fixture.nativeElement
+    const http = TestBed.inject(HttpTestingController)
+    const render = async () => {
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+    }
+    const flushMessages = () => {
+      if (view !== 'messages') return
+      const requests = http.match(request => request.url.includes('/connection-intents/'))
+      expect(requests).toHaveLength(2)
+      requests.forEach(request => request.flush([]))
+    }
+    await render()
+    flushUnread(http)
+    flushMessages()
+    expect(root.querySelector(selector)).not.toBeNull()
+    const previousState = history.state
+    const previousPath = location.pathname
+    const push = vi.spyOn(history, 'pushState')
+    try {
+      const brand = root.querySelector<HTMLButtonElement>(`button.${brandClass}`)!
+      brand.click()
+      await render()
+      expect(session.activeView()).toBe('discover')
+      expect(root.querySelector('pulso-discovery-view')).not.toBeNull()
+      expect(root.querySelector('pulso-startup-card')).not.toBeNull()
+      expect(session.searchQuery()).toBe('')
+      expect(root.querySelector(selector)).toBeNull()
+      expect(root.querySelector('.desktop-nav__item[aria-current="page"]')?.textContent).toContain('Descubrir')
+      expect(root.querySelector('.mobile-nav__item[aria-current="page"]')?.textContent).toContain('Descubrir')
+      expect(location.pathname).toBe('/')
+      expect(history.state.pulsoView).toBe('discover')
+      expect(push).toHaveBeenCalledTimes(1)
+      const discoverState = history.state
+      brand.click()
+      expect(push).toHaveBeenCalledTimes(1)
+
+      // Replay the browser's popstate entries, as in the existing workspace tests.
+      history.replaceState(previousState, '', previousPath)
+      window.dispatchEvent(new PopStateEvent('popstate', { state: previousState }))
+      await render()
+      flushMessages()
+      expect(root.querySelector(selector)).not.toBeNull()
+      history.replaceState(discoverState, '', '/')
+      window.dispatchEvent(new PopStateEvent('popstate', { state: discoverState }))
+      await render()
+      expect(root.querySelector('pulso-discovery-view')).not.toBeNull()
+      expect(push).toHaveBeenCalledTimes(1)
+      http.verify()
+    } finally {
+      push.mockRestore()
+      fixture.destroy()
+    }
+  })
+
+  it.each(['local', 'linked'])('returns to Discover from an open %s project detail', async (kind) => {
+    history.replaceState(kind === 'linked'
+      ? { pulsoView: 'saved', pulsoBackgroundPath: '/' }
+      : { pulsoView: 'saved' }, '', kind === 'linked' ? '/proyectos/eco-pack' : '/')
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.goToView = vi.fn((destination: string) => session.activeView.set(destination))
+    const auth = createAuthStub()
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+    const fixture = TestBed.createComponent(AppComponent)
+    const root: HTMLElement = fixture.nativeElement
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const http = TestBed.inject(HttpTestingController)
+    flushUnread(http)
+    if (kind === 'local') {
+      root.querySelector<HTMLButtonElement>('pulso-saved-view button')!.click()
+      fixture.detectChanges()
+    }
+    const request = http.expectOne(`http://localhost:8080/api/v1/projects/${kind === 'linked' ? 'eco-pack' : mockStartups[0].id}`)
+    const brand = root.querySelector<HTMLButtonElement>('[role="dialog"] .project-sheet__brand')!
+    expect(brand).not.toBeNull()
+    expect(brand.getAttribute('aria-label')).toBe('Pulso: ir a Descubrir')
+    brand.click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(request.cancelled).toBe(true)
+    expect(root.querySelector('pulso-public-project-detail')).toBeNull()
+    expect(root.querySelector('pulso-discovery-view')).not.toBeNull()
+    expect(session.activeView()).toBe('discover')
+    expect(fixture.componentInstance.selectedStartup()).toBeNull()
+    expect(fixture.componentInstance.linkedProjectId()).toBeNull()
+    expect(location.pathname).toBe('/')
+    expect(history.state.pulsoView).toBe('discover')
+    http.verify()
+    fixture.destroy()
+  })
+
   it('shows the standalone Auth page before the authenticated application', () => {
     const session = createSessionStub()
     const auth = createAuthStub()

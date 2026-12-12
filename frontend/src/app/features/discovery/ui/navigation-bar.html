@@ -1,6 +1,7 @@
 <a class="skip-link" [href]="skipHref">{{ strings.skip }}</a>
 <aside class="desktop-nav" [attr.aria-label]="strings.aria">
-  <div class="desktop-nav__brand"><pulso-brand-mark /></div>
+  <button type="button" class="desktop-nav__brand" [attr.aria-label]="strings.brandDiscover"
+          (click)="navigated.emit('discover')"><pulso-brand-mark /></button>
   <nav class="desktop-nav__menu" [attr.aria-label]="strings.aria">
     @if (projectCreationEnabled) {
       <button type="button" class="desktop-nav__item nav-create" [attr.aria-current]="isCurrent('create-project') ? 'page' : null"
@@ -36,7 +37,8 @@
     <pulso-icon name="layers" [size]="17" /><span>{{ strings.workspace }}</span>
     <pulso-icon name="chevron-right" [size]="13" /><strong>{{ currentLabel }}</strong>
   </div>
-  <pulso-brand-mark class="mobile-brand" />
+  <button type="button" class="mobile-brand" [attr.aria-label]="strings.brandDiscover"
+          (click)="navigated.emit('discover')"><pulso-brand-mark /></button>
   <div class="workspace-tools">
     <pulso-theme-switcher />
     @if (languageSwitcherEnabled) { <pulso-language-switcher /> }

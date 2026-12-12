@@ -27,6 +27,8 @@ import type {
     PublicProjectState,
 } from '../domain/startup'
 import { IconComponent } from '../../../shared/icon/icon'
+import { BrandMarkComponent } from '../../../shared/brand-mark/brand-mark'
+import { navigationStrings } from '../strings/navigation.strings'
 import { detailStrings } from '../strings/detail.strings'
 import { projectStageStrings } from '../strings/project.strings'
 import { matchStrings } from '../strings/match.strings'
@@ -42,7 +44,7 @@ import { ProjectDecisionComponent } from './project-decision'
     selector: 'pulso-public-project-detail',
     standalone: true,
     imports: [
-        CommonModule, IconComponent, OpportunityMatchComponent, ShareButtonComponent,
+        CommonModule, IconComponent, BrandMarkComponent, OpportunityMatchComponent, ShareButtonComponent,
         ReportFormComponent, ProfileBlockActionComponent, ConnectionRequestFormComponent, ProjectDecisionComponent,
     ],
     templateUrl: './public-project-detail.html',
@@ -50,10 +52,13 @@ import { ProjectDecisionComponent } from './project-decision'
 })
 export class PublicProjectDetailComponent implements OnChanges, OnInit, AfterViewChecked, OnDestroy {
     readonly strings = detailStrings
+    readonly navigation = navigationStrings
     readonly matchStrings = matchStrings
     readonly reportStrings = reportStrings
     @Input() projectId!: string
     @Input() recommendation = ''
+    @Input() workspaceNavigation = false
+    @Output() discoverRequested = new EventEmitter<void>()
     @Output() closed = new EventEmitter<void>()
 
     private readonly api = inject(PublicProjectApi)

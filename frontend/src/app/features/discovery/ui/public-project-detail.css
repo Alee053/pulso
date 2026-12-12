@@ -13,6 +13,33 @@
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
+.project-sheet__brand {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.project-sheet__brand:hover {
+  background: var(--color-surface-raised);
+}
+.project-sheet__brand:focus-visible {
+  outline-offset: -4px;
+}
+@media (min-width: 64rem) {
+  /* The modal owns focus. Keep the same brand action in its focus scope,
+     visually aligned with the sidebar, rather than exposing background controls. */
+  .modal-backdrop--workspace {
+    padding-left: calc(var(--nav-width) + 0.75rem);
+  }
+  .project-sheet__brand {
+    position: fixed;
+    inset: 0 auto auto 1rem;
+    width: calc(var(--nav-width) - 2rem);
+    min-height: 4.15rem;
+    padding-inline: 0.7rem;
+  }
+}
 .project-sheet__toolbar h1 {
   font-size: 0.9rem;
   font-weight: 640;

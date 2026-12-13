@@ -39,7 +39,7 @@
             <pulso-startup-thumb [startup]="result" />
             <span class="search-result__copy"><strong>{{ result.name }}</strong>
             <span class="search-result__tagline">{{ result.pitch }}</span>
-            <span class="search-result__meta">{{ result.sector }} @if (result.city) { · {{ result.city }} }</span></span>
+            <span class="search-result__meta">{{ catalogLabel(result.sector) }} @if (result.city) { · {{ result.city }} }</span></span>
           </button>
         </li>
       </ul>
@@ -119,7 +119,7 @@
             @for (project of upcoming; track project.id) {
               <li><button type="button" class="queue-row" [attr.aria-label]="search.openAria(project.name)" (click)="startupSelected.emit(project)">
                 <pulso-startup-thumb [startup]="project" />
-                <span><strong>{{ project.name }}</strong><small>{{ project.sector }}</small></span>
+                <span><strong>{{ project.name }}</strong><small>{{ catalogLabel(project.sector) }}</small></span>
                 <pulso-icon name="chevron-right" [size]="15" />
               </button></li>
             }

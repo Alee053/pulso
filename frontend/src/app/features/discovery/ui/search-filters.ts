@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
 import { projectStageOptions } from '../domain/project'
@@ -31,7 +32,7 @@ import { filtersStrings } from '../strings/filters.strings'
                     (change)="filtersChanged.emit({ ...filters, sector: sector.value })">
               <option value="">{{ strings.allSectors }}</option>
               @for (item of sectors; track item.id) {
-                <option [value]="item.slug">{{ item.name }}</option>
+                <option [value]="item.slug">{{ catalogLabel(item) }}</option>
               }
             </select>
           </div>
@@ -61,7 +62,7 @@ import { filtersStrings } from '../strings/filters.strings'
                            [checked]="filters.tags?.includes(tag.slug) ?? false"
                            [disabled]="(filters.tags?.length ?? 0) >= maxTags && !filters.tags?.includes(tag.slug)"
                            (change)="toggleTag(tag.slug, selected.checked)">
-                    <span class="[overflow-wrap:anywhere]">{{ tag.name }}</span>
+                    <span class="[overflow-wrap:anywhere]">{{ catalogLabel(tag) }}</span>
                   </label>
                 }
               </div>
@@ -91,6 +92,7 @@ export class SearchFiltersComponent {
 
   protected readonly stages = projectStageOptions
   protected readonly strings = filtersStrings
+  protected readonly catalogLabel = catalogLabel
   protected readonly expanded = signal(false)
   protected readonly toggle = (expanded: boolean): boolean => !expanded
   protected readonly maxTags = searchMaxTags

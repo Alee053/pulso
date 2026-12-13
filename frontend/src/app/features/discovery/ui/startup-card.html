@@ -10,7 +10,7 @@
         <span class="project-stage" *ngIf="stageLabel">{{ stageLabel }}</span>
         <div class="discovery-card__identity">
             <p class="discovery-card__metadata">
-                <span>{{ startup.sector }}</span>
+                <span>{{ catalogLabel(startup.sector) }}</span>
                 @if (startup.city) { <span><pulso-icon name="map-pin" [size]="14" />{{ startup.city }}</span> }
             </p>
             <h2>{{ startup.name }}</h2>

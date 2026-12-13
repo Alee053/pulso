@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
 import {
     Component,
@@ -52,6 +53,7 @@ import { ProjectDecisionComponent } from './project-decision'
 })
 export class PublicProjectDetailComponent implements OnChanges, OnInit, AfterViewChecked, OnDestroy {
     readonly strings = detailStrings
+    readonly catalogLabel = catalogLabel
     readonly navigation = navigationStrings
     readonly matchStrings = matchStrings
     readonly reportStrings = reportStrings

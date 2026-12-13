@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
 import { Component, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
@@ -53,6 +54,7 @@ export class DiscoveryViewComponent implements OnChanges, OnDestroy {
   @Output() startupSelected = new EventEmitter<Startup>()
 
   readonly strings = feedStrings
+  readonly catalogLabel = catalogLabel
   readonly search = searchStrings
   readonly common = commonStrings
 

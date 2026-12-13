@@ -198,6 +198,21 @@ describe('PublicProjectDetailComponent', () => {
     http.verify()
   })
 
+  it('updates catalog labels on the loaded project while preserving user copy', () => {
+    const { fixture, http } = createFixture()
+    const project = MOCK_PUBLIC_PROJECTS['eco-pack']
+    http.expectOne('http://localhost:8080/api/v1/projects/eco-pack').flush({ data: project })
+    for (const language of ['es', 'en', 'es'] as const) {
+      currentLanguage.set(language)
+      fixture.detectChanges()
+      const text = fixture.nativeElement.textContent
+      expect(text).toContain(language === 'en' ? 'Sustainability' : 'Sostenibilidad')
+      expect(text).toContain(language === 'en' ? 'Circular economy' : 'Economía circular')
+      expect(text).toContain(project.tagline)
+    }
+    http.verify()
+  })
+
   it('shows loading then renders the server project and public team', () => {
     const { fixture, http } = createFixture()
     expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain('Cargando proyecto')

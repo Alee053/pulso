@@ -1,3 +1,4 @@
+import { catalogStrings } from './features/discovery/strings/catalog.strings'
 import { afterEach, describe, expect, it } from 'vitest'
 import { authStrings } from './core/auth/strings/auth.strings'
 import { currentLanguage, supportedLanguages, type Language } from './core/i18n/language'
@@ -27,6 +28,7 @@ import { languageStrings } from './shared/strings/language.strings'
 import { themeStrings } from './shared/strings/theme.strings'
 
 const modules: Record<string, object> = {
+  catalogStrings,
   themeStrings,
   authStrings,
   cardStrings,

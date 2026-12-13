@@ -128,7 +128,9 @@ To make another strings module translatable:
 2. Do not copy a string into a class field, a constant, or an array when the module loads, because it would keep the language active at that moment. Read it where it is displayed, or expose it through a getter or `computed`, as `interestOptions` and `projectStageOptions` do.
 3. Put every visible text, `aria-label`, placeholder, and error message in the module; do not leave literals in templates.
 
-Known limits: a message already stored in a signal (for example an error shown a moment ago) keeps its language until it is produced again. Names that come from the database (sectors, tags, skills, project text) are not translated. The backend keeps its English `ProblemDetail` messages, and the frontend chooses what to show.
+Discovery, saved and interested lists, and public project details use `catalogLabel` for known sectors and tags. It resolves the catalog slug or the canonical name in project summaries at render time. Unknown labels, skills and user text keep their original values.
+
+Known limits: a message already stored in a signal (for example an error shown a moment ago) keeps its language until it is produced again. The backend keeps its English `ProblemDetail` messages, and the frontend chooses what to show.
 
 ### Visual system
 

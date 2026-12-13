@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
@@ -15,6 +16,7 @@ import { StartupThumbComponent } from './startup-thumb'
 })
 export class SavedViewComponent {
   readonly strings = savedStrings
+  readonly catalogLabel = catalogLabel
   readonly common = commonStrings
   @Input() savedStartups: Startup[] = []
   @Input() interestedStartups: Startup[] = []

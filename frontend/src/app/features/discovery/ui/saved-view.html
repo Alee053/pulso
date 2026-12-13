@@ -38,7 +38,7 @@
                   <pulso-startup-thumb [startup]="startup" />
                   <span class="collection-card__content">
                     <strong>{{ startup.name }}</strong>
-                    <small>{{ startup.sector }} @if (startup.city) { · {{ startup.city }} }</small>
+                    <small>{{ catalogLabel(startup.sector) }} @if (startup.city) { · {{ startup.city }} }</small>
                     <span class="collection-card__pitch">{{ startup.pitch }}</span>
                   </span>
                 </button>

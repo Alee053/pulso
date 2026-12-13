@@ -203,7 +203,7 @@ describe('AppComponent', () => {
     const http = TestBed.inject(HttpTestingController)
     flushUnread(http)
     if (kind === 'local') {
-      root.querySelector<HTMLButtonElement>('pulso-saved-view button')!.click()
+      root.querySelector<HTMLButtonElement>('pulso-saved-view .collection-card__select')!.click()
       fixture.detectChanges()
     }
     const request = http.expectOne(`http://localhost:8080/api/v1/projects/${kind === 'linked' ? 'eco-pack' : mockStartups[0].id}`)
@@ -351,7 +351,7 @@ describe('AppComponent', () => {
     fixture.detectChanges()
     const feed = session.feed()
     const trigger = view === 'saved'
-      ? fixture.nativeElement.querySelector('pulso-saved-view button')
+      ? fixture.nativeElement.querySelector('pulso-saved-view .collection-card__select')
       : fixture.nativeElement.querySelector('pulso-startup-card .discovery-card__profile-link')
     expect(trigger).not.toBeNull()
     trigger.focus()

@@ -1,0 +1,170 @@
+<section class="page comparison-page" aria-labelledby="saved-project-comparison-title">
+  <nav class="comparison-page__actions" [attr.aria-label]="strings.comparisonTitle">
+    <button type="button" class="contact-button" (click)="returnRequested.emit()">
+      <pulso-icon name="arrow-left" [size]="17" />{{ strings.comparisonBack }}
+    </button>
+    <button type="button" class="contact-button" (click)="clearRequested.emit()">
+      {{ strings.comparisonClear }}
+    </button>
+  </nav>
+
+  <header class="page-header comparison-page__header">
+    <p class="eyebrow">{{ strings.comparisonEyebrow }}</p>
+    <h1 class="page-title" id="saved-project-comparison-title">{{ strings.comparisonTitle }}</h1>
+    <p class="page-lead">{{ strings.comparisonLead }}</p>
+  </header>
+
+  @if (projectIds.length < 2) {
+    <section class="state-panel comparison-minimum" role="status">
+      <span class="state-icon"><pulso-icon name="bookmark" [size]="24" /></span>
+      <p>{{ strings.comparisonNeedMore }}</p>
+      <button type="button" class="solid-button" (click)="returnRequested.emit()">{{ strings.comparisonBack }}</button>
+    </section>
+  } @else {
+    <p class="comparison-scroll-hint field-hint" id="comparison-scroll-hint">{{ strings.comparisonScrollHint }}</p>
+    <div class="comparison-table-viewport" role="region" tabindex="0"
+         [attr.aria-label]="strings.comparisonTableLabel"
+         aria-describedby="comparison-scroll-hint"
+         [attr.aria-busy]="projects().some(isLoading)">
+      <table class="comparison-table">
+        <caption class="sr-only">{{ strings.comparisonTableLabel }}</caption>
+        <thead>
+          <tr>
+            <th class="comparison-table__attribute" scope="col">{{ strings.comparisonAttribute }}</th>
+            @for (state of projects(); track state.projectId; let index = $index) {
+              <th class="comparison-table__project" scope="col">
+                <div class="comparison-project-heading">
+                  <span class="comparison-project-heading__number">{{ strings.comparisonProjectNumber(index + 1) }}</span>
+                  <button type="button" class="icon-button comparison-project-heading__remove"
+                          [attr.aria-label]="removeLabel(state, index)"
+                          (click)="remove(state.projectId)">
+                    <pulso-icon name="x" [size]="16" />
+                  </button>
+                </div>
+                @if (state.status === 'loading') {
+                  <p class="comparison-project-status" role="status">
+                    <span class="spinner" aria-hidden="true"></span>{{ strings.comparisonLoading }}
+                  </p>
+                } @else if (state.status === 'unavailable') {
+                  <p class="comparison-project-status comparison-project-status--error" role="alert">{{ strings.comparisonUnavailable }}</p>
+                } @else if (state.status === 'error') {
+                  <div class="comparison-project-status comparison-project-status--error" role="alert">
+                    <p>{{ strings.comparisonLoadFailed }}</p>
+                    @if (state.retryable) {
+                      <button type="button" class="contact-button mt-2 comparison-project-status__retry"
+                              (click)="retry(state.projectId)">{{ strings.comparisonRetry }}</button>
+                    }
+                  </div>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{{ strings.comparisonName }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td class="comparison-table__name">
+                @if (projectFor(state); as project) { {{ project.name }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonTagline }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) { {{ valueOrFallback(project.tagline) }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonSector }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) { {{ valueOrFallback(catalogLabel(project.sector)) }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonStage }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) { {{ valueOrFallback(stageLabel(project.stage)) }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonLocation }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) { {{ location(project) }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonProposal }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td class="comparison-table__long-text">
+                @if (projectFor(state); as project) { {{ proposal(project) }} }
+                @else { <span class="comparison-table__empty">—</span> }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonTags }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) {
+                  @if (project.tags.length) {
+                    <ul class="comparison-tag-list">
+                      @for (tag of project.tags; track tag.id) {
+                        <li>{{ catalogLabel(tag) }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <span class="comparison-table__empty">{{ strings.comparisonEmptyValue }}</span>
+                  }
+                } @else {
+                  <span class="comparison-table__empty">—</span>
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">{{ strings.comparisonOpportunities }}</th>
+            @for (state of projects(); track state.projectId) {
+              <td>
+                @if (projectFor(state); as project) {
+                  @if (project.opportunities.length) {
+                    <ul class="comparison-opportunity-list">
+                      @for (opportunity of project.opportunities; track opportunity.id ?? opportunity.title) {
+                        <li>
+                          <strong>{{ opportunity.title }}</strong>
+                          @if (opportunity.opportunityType) {
+                            <span class="comparison-opportunity-list__type">{{ opportunityTypeLabel(opportunity.opportunityType) }}</span>
+                          }
+                          @if (opportunity.description) {
+                            <p>{{ opportunity.description }}</p>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <span class="comparison-table__empty">{{ strings.comparisonNoOpportunities }}</span>
+                  }
+                } @else {
+                  <span class="comparison-table__empty">—</span>
+                }
+              </td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

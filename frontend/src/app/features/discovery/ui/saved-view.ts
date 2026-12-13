@@ -1,23 +1,26 @@
 import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
 import { commonStrings } from '../../../shared/strings/common.strings'
 import type { Startup } from '../domain/startup'
 import { savedStrings } from '../strings/saved.strings'
+import { SavedProjectComparisonComponent } from './saved-project-comparison'
 import { StartupThumbComponent } from './startup-thumb'
 
 @Component({
   selector: 'pulso-saved-view',
   standalone: true,
-  imports: [CommonModule, IconComponent, StartupThumbComponent],
+  imports: [CommonModule, IconComponent, SavedProjectComparisonComponent, StartupThumbComponent],
   templateUrl: './saved-view.html',
   styleUrl: './saved-view.css',
 })
-export class SavedViewComponent {
+export class SavedViewComponent implements OnChanges {
   readonly strings = savedStrings
   readonly catalogLabel = catalogLabel
   readonly common = commonStrings
+  readonly comparisonSelection = signal<string[]>([])
+  readonly comparisonOpen = signal(false)
   @Input() savedStartups: Startup[] = []
   @Input() interestedStartups: Startup[] = []
   @Input() isSavingInteraction = false
@@ -39,4 +42,50 @@ export class SavedViewComponent {
   @Output() retryInterestedRequested = new EventEmitter<void>()
   @Output() loadMoreSavedRequested = new EventEmitter<void>()
   @Output() loadMoreInterestedRequested = new EventEmitter<void>()
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['savedStartups']) {
+      const savedIds = new Set(this.savedStartups.map((project) => project.id))
+      this.comparisonSelection.update((selection) => selection.filter((id) => savedIds.has(id)))
+    }
+  }
+
+  isSelectedForComparison(projectId: string): boolean {
+    return this.comparisonSelection().includes(projectId)
+  }
+
+  toggleComparisonSelection(projectId: string): void {
+    const selection = this.comparisonSelection()
+    if (selection.includes(projectId)) {
+      this.comparisonSelection.set(selection.filter((id) => id !== projectId))
+      return
+    }
+
+    if (selection.length < 3) {
+      this.comparisonSelection.set([...selection, projectId])
+    }
+  }
+
+  openComparison(): void {
+    const count = this.comparisonSelection().length
+    if (count >= 2 && count <= 3) this.comparisonOpen.set(true)
+  }
+
+  returnToSaved(): void {
+    this.comparisonOpen.set(false)
+  }
+
+  removeFromComparison(projectId: string): void {
+    this.comparisonSelection.update((selection) => selection.filter((id) => id !== projectId))
+  }
+
+  removeSavedProject(projectId: string): void {
+    this.removeFromComparison(projectId)
+    this.savedRemoved.emit(projectId)
+  }
+
+  clearComparison(): void {
+    this.comparisonSelection.set([])
+    this.comparisonOpen.set(false)
+  }
 }

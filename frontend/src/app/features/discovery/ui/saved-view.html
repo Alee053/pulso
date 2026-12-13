@@ -1,64 +1,109 @@
 <main class="page">
-  <header class="page-header">
-    <h1 class="page-title">{{ strings.title }}</h1>
-    <p class="page-lead">{{ strings.lead }}</p>
-  </header>
-
-  @if (hasLoadedSavedProjects && hasLoadedInterestedProjects && !savedCount && !interestedCount && !savedProjectsErrorMessage && !interestedProjectsErrorMessage) {
-    <section class="state-panel">
-      <span class="state-icon"><pulso-icon name="bookmark" [size]="24" /></span>
-      <h2>{{ strings.emptyTitle }}</h2>
-      <p>{{ strings.emptyLead }}</p>
-      <button type="button" class="solid-button" (click)="discoverRequested.emit()">{{ strings.discover }}</button>
-    </section>
+  @if (comparisonOpen()) {
+    <pulso-saved-project-comparison
+      [projectIds]="comparisonSelection()"
+      (returnRequested)="returnToSaved()"
+      (projectRemoved)="removeFromComparison($event)"
+      (clearRequested)="clearComparison()" />
   } @else {
-    @for (kind of ['saved', 'interested']; track kind) {
-      @let saved = kind === 'saved';
-      @let collection = saved ? savedStartups : interestedStartups;
-      @let loaded = saved ? hasLoadedSavedProjects : hasLoadedInterestedProjects;
-      @let loading = saved ? isLoadingSavedProjects : isLoadingInterestedProjects;
-      @let error = saved ? savedProjectsErrorMessage : interestedProjectsErrorMessage;
-      <section class="collection" [attr.aria-labelledby]="kind + '-heading'">
-        <h2 [id]="kind + '-heading'">
-          <pulso-icon [name]="saved ? 'bookmark' : 'heart'" [size]="20" />
-          {{ saved ? strings.savedHeading : strings.interestedHeading }}
-          <small>{{ saved ? savedCount : interestedCount }}</small>
-        </h2>
-        @if (error) {
-          <div class="status-message status-message--error" role="alert">
-            <p>{{ error }}</p>
-            <button type="button" class="contact-button mt-2" (click)="saved ? retrySavedRequested.emit() : retryInterestedRequested.emit()">{{ common.retry }}</button>
-          </div>
-        }
-        @if (collection.length) {
-          <ul class="collection-grid">
-            @for (startup of collection; track startup.id) {
-              <li class="collection-card" [class.collection-card--interested]="!saved">
-                <button type="button" class="collection-card__select" (click)="startupSelected.emit(startup)">
-                  <pulso-startup-thumb [startup]="startup" />
-                  <span class="collection-card__content">
-                    <strong>{{ startup.name }}</strong>
-                    <small>{{ catalogLabel(startup.sector) }} @if (startup.city) { · {{ startup.city }} }</small>
-                    <span class="collection-card__pitch">{{ startup.pitch }}</span>
-                  </span>
-                </button>
-                <button type="button" class="collection-card__remove" [disabled]="isSavingInteraction"
-                        [attr.aria-label]="(saved ? strings.removeSaved : strings.clearInterest) + ': ' + startup.name"
-                        (click)="saved ? savedRemoved.emit(startup.id) : interestCleared.emit(startup.id)">
-                  <pulso-icon name="x" [size]="14" />{{ saved ? strings.removeSaved : strings.clearInterest }}
-                </button>
-              </li>
+    <header class="page-header">
+      <h1 class="page-title">{{ strings.title }}</h1>
+      <p class="page-lead">{{ strings.lead }}</p>
+    </header>
+
+    @if (savedStartups.length) {
+      <section class="comparison-picker panel" aria-labelledby="comparison-picker-title">
+        <div class="comparison-picker__copy">
+          <p class="eyebrow" id="comparison-picker-title">{{ strings.compareSectionTitle }}</p>
+          <p class="comparison-picker__count" aria-live="polite">
+            {{ strings.compareSelectionCount(comparisonSelection().length, 3) }}
+          </p>
+          <p class="field-hint" id="comparison-picker-hint">
+            @if (comparisonSelection().length >= 3) {
+              {{ strings.compareMaxHint }}
+            } @else if (comparisonSelection().length < 2) {
+              {{ strings.compareMinHint }}
+            } @else {
+              {{ strings.compareSelectedHint }}
             }
-          </ul>
-        } @else if (loaded && !error) {
-          <p class="collection-empty">{{ saved ? strings.noneSaved : strings.noneInterested }}</p>
-        }
-        @if (loading) { <p class="field-hint" role="status">{{ strings.loading }}</p> }
-        @if (!error && (saved ? savedHasMore : interestedHasMore)) {
-          <button type="button" class="contact-button mt-3" [disabled]="loading"
-                  (click)="saved ? loadMoreSavedRequested.emit() : loadMoreInterestedRequested.emit()">{{ strings.loadMore }}</button>
-        }
+          </p>
+        </div>
+        <div class="comparison-picker__actions">
+          <button type="button" class="solid-button" [disabled]="comparisonSelection().length < 2"
+                  (click)="openComparison()">{{ strings.compareNow }}</button>
+          <button type="button" class="contact-button" [disabled]="comparisonSelection().length === 0"
+                  (click)="clearComparison()">{{ strings.clearComparison }}</button>
+        </div>
       </section>
+    }
+
+    @if (hasLoadedSavedProjects && hasLoadedInterestedProjects && !savedCount && !interestedCount && !savedProjectsErrorMessage && !interestedProjectsErrorMessage) {
+      <section class="state-panel">
+        <span class="state-icon"><pulso-icon name="bookmark" [size]="24" /></span>
+        <h2>{{ strings.emptyTitle }}</h2>
+        <p>{{ strings.emptyLead }}</p>
+        <button type="button" class="solid-button" (click)="discoverRequested.emit()">{{ strings.discover }}</button>
+      </section>
+    } @else {
+      @for (kind of ['saved', 'interested']; track kind) {
+        @let saved = kind === 'saved';
+        @let collection = saved ? savedStartups : interestedStartups;
+        @let loaded = saved ? hasLoadedSavedProjects : hasLoadedInterestedProjects;
+        @let loading = saved ? isLoadingSavedProjects : isLoadingInterestedProjects;
+        @let error = saved ? savedProjectsErrorMessage : interestedProjectsErrorMessage;
+        <section class="collection" [attr.aria-labelledby]="kind + '-heading'">
+          <h2 [id]="kind + '-heading'">
+            <pulso-icon [name]="saved ? 'bookmark' : 'heart'" [size]="20" />
+            {{ saved ? strings.savedHeading : strings.interestedHeading }}
+            <small>{{ saved ? savedCount : interestedCount }}</small>
+          </h2>
+          @if (error) {
+            <div class="status-message status-message--error" role="alert">
+              <p>{{ error }}</p>
+              <button type="button" class="contact-button mt-2" (click)="saved ? retrySavedRequested.emit() : retryInterestedRequested.emit()">{{ common.retry }}</button>
+            </div>
+          }
+          @if (collection.length) {
+            <ul class="collection-grid">
+              @for (startup of collection; track startup.id) {
+                <li class="collection-card" [class.collection-card--interested]="!saved">
+                  <button type="button" class="collection-card__select" (click)="startupSelected.emit(startup)">
+                    <pulso-startup-thumb [startup]="startup" />
+                    <span class="collection-card__content">
+                      <strong>{{ startup.name }}</strong>
+                      <small>{{ catalogLabel(startup.sector) }} @if (startup.city) { · {{ startup.city }} }</small>
+                      <span class="collection-card__pitch">{{ startup.pitch }}</span>
+                    </span>
+                  </button>
+                  @if (saved) {
+                    <button type="button" class="collection-card__compare"
+                            [attr.aria-pressed]="isSelectedForComparison(startup.id)"
+                            [attr.aria-label]="isSelectedForComparison(startup.id) ? strings.compareRemove(startup.name) : strings.compareAdd(startup.name)"
+                            [attr.aria-describedby]="'comparison-picker-hint'"
+                            [disabled]="!isSelectedForComparison(startup.id) && comparisonSelection().length >= 3"
+                            (click)="toggleComparisonSelection(startup.id)">
+                      <pulso-icon [name]="isSelectedForComparison(startup.id) ? 'check' : 'plus'" [size]="16" />
+                      {{ isSelectedForComparison(startup.id) ? strings.compareSelected : strings.compareAddAction }}
+                    </button>
+                  }
+                  <button type="button" class="collection-card__remove" [disabled]="isSavingInteraction"
+                          [attr.aria-label]="(saved ? strings.removeSaved : strings.clearInterest) + ': ' + startup.name"
+                          (click)="saved ? removeSavedProject(startup.id) : interestCleared.emit(startup.id)">
+                    <pulso-icon name="x" [size]="14" />{{ saved ? strings.removeSaved : strings.clearInterest }}
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (loaded && !error) {
+            <p class="collection-empty">{{ saved ? strings.noneSaved : strings.noneInterested }}</p>
+          }
+          @if (loading) { <p class="field-hint" role="status">{{ strings.loading }}</p> }
+          @if (!error && (saved ? savedHasMore : interestedHasMore)) {
+            <button type="button" class="contact-button mt-3" [disabled]="loading"
+                    (click)="saved ? loadMoreSavedRequested.emit() : loadMoreInterestedRequested.emit()">{{ strings.loadMore }}</button>
+          }
+        </section>
+      }
     }
   }
 </main>

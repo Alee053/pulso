@@ -141,6 +141,18 @@ describe('AuthPanelComponent', () => {
     expect(component.message()).not.toContain('registered')
   })
 
+  it('shows the neutral existing-account message when the provider error arrives without a code', async () => {
+    const auth = createGatewayStub(true)
+    auth.signUp.mockRejectedValue(new AuthApiError('User already registered', 422, undefined))
+    const component = createSignUpFixture(auth).componentInstance
+    component.email = 'existente@example.test'
+    component.password = 'clave-segura-1'
+
+    await component.submit()
+
+    expect(component.message()).toBe('No pudimos crear una cuenta con ese correo. Si ya tienes una cuenta, inicia sesión.')
+  })
+
   it('explains rate limits and unexpected provider errors without showing the raw message', async () => {
     const auth = createGatewayStub(true)
     auth.signUp

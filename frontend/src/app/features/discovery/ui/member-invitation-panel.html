@@ -3,9 +3,9 @@
   <p id="draft-invite-hint" class="field-hint mt-1">{{ strings.emailHint }}</p>
   <form class="mt-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label for="invite-email" class="field-label">{{ strings.emailLabel }}</label>
-    <div class="mt-1 flex flex-wrap items-start gap-2">
+    <div class="field-action-row">
       <input id="invite-email" type="email" formControlName="email" autocomplete="email" required maxlength="254"
-             class="field-input min-w-0 flex-1 basis-52" [readOnly]="busy()"
+             class="field-input" [readOnly]="busy()"
              [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid || null"
              [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'draft-invite-hint draft-invite-error' : 'draft-invite-hint'" />
       <button type="submit" [disabled]="busy()" class="solid-button">{{ busy() ? strings.inviting : strings.invite }}</button>

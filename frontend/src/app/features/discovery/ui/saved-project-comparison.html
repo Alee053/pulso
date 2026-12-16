@@ -83,7 +83,7 @@
             <th scope="row">{{ strings.comparisonSector }}</th>
             @for (state of projects(); track state.projectId) {
               <td>
-                @if (projectFor(state); as project) { {{ valueOrFallback(project.sector.name) }} }
+                @if (projectFor(state); as project) { {{ valueOrFallback(catalogLabel(project.sector)) }} }
                 @else { <span class="comparison-table__empty">—</span> }
               </td>
             }
@@ -123,7 +123,7 @@
                   @if (project.tags.length) {
                     <ul class="comparison-tag-list">
                       @for (tag of project.tags; track tag.id) {
-                        <li>{{ tag.name }}</li>
+                        <li>{{ catalogLabel(tag) }}</li>
                       }
                     </ul>
                   } @else {
@@ -146,7 +146,7 @@
                         <li>
                           <strong>{{ opportunity.title }}</strong>
                           @if (opportunity.opportunityType) {
-                            <span class="comparison-opportunity-list__type">{{ opportunity.opportunityType }}</span>
+                            <span class="comparison-opportunity-list__type">{{ opportunityTypeLabel(opportunity.opportunityType) }}</span>
                           }
                           @if (opportunity.description) {
                             <p>{{ opportunity.description }}</p>

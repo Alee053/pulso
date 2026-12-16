@@ -112,6 +112,30 @@ describe('SavedProjectComparisonComponent', () => {
     fixture.destroy()
   })
 
+  it('updates catalog labels and opportunity types in an open comparison without reloading', () => {
+    const fixture = TestBed.createComponent(SavedProjectComparisonComponent)
+    fixture.componentRef.setInput('projectIds', ['eco-pack', 'andesolar'])
+    fixture.detectChanges()
+    const project = makeProject('eco-pack', 'EcoPack Bolivia')
+    http.expectOne(`${publicProjectUrl}/eco-pack`).flush({ data: {
+      ...project,
+      sector: { ...project.sector, slug: 'tecnologia', name: 'Tecnología' },
+      tags: [{ ...project.tags[0]!, slug: 'innovacion', name: 'Innovación' }],
+    } })
+    http.expectOne(`${publicProjectUrl}/andesolar`).flush({ data: makeProject('andesolar', 'AndeSolar') })
+
+    for (const language of ['es', 'en', 'es'] as const) {
+      currentLanguage.set(language)
+      fixture.detectChanges()
+      const table = fixture.nativeElement.querySelector('table') as HTMLTableElement
+      expect(table.textContent).toContain(language === 'en' ? 'Technology' : 'Tecnología')
+      expect(table.querySelector('.comparison-tag-list li')?.textContent).toBe(language === 'en' ? 'Innovation' : 'Innovación')
+      expect(table.querySelector('.comparison-opportunity-list__type')?.textContent).toBe(language === 'en' ? 'Talent' : 'Talento')
+      expect(table.textContent).toContain('Desarrollador Frontend')
+    }
+    fixture.destroy()
+  })
+
   it('shows the translated minimum-selection state without requesting a single project', () => {
     currentLanguage.set('en')
     const fixture = TestBed.createComponent(SavedProjectComparisonComponent)
@@ -138,11 +162,11 @@ function makeProject(reference: string, name: string): PublicProjectDetail {
     tagline: `${name}: una solución para Bolivia.`,
     description: `Descripción pública de ${name}.`,
     valueProposition: reference === 'andesolar' ? null : `Propuesta de ${name}.`,
-    sector: { ...template.sector, id: `sector-${reference}`, name: `Sector ${reference}` },
+    sector: { ...template.sector, id: `sector-${reference}`, slug: `sector-${reference}`, name: `Sector ${reference}` },
     stage: reference === 'andesolar' ? 'EARLY_STAGE' : 'MVP',
     city: reference === 'andesolar' ? 'La Paz' : 'Cochabamba',
     department: reference === 'andesolar' ? 'La Paz' : 'Cochabamba',
-    tags: [{ ...template.tags[0]!, id: `tag-${reference}`, name: `Etiqueta ${reference}` }],
+    tags: [{ ...template.tags[0]!, id: `tag-${reference}`, slug: `tag-${reference}`, name: `Etiqueta ${reference}` }],
     members: template.members.map((member) => ({ ...member })),
     opportunities: reference === 'eco-pack'
       ? [{

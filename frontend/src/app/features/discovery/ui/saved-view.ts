@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
@@ -16,6 +17,7 @@ import { StartupThumbComponent } from './startup-thumb'
 })
 export class SavedViewComponent implements OnChanges {
   readonly strings = savedStrings
+  readonly catalogLabel = catalogLabel
   readonly common = commonStrings
   readonly comparisonSelection = signal<string[]>([])
   readonly comparisonOpen = signal(false)

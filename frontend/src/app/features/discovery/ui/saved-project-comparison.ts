@@ -14,6 +14,8 @@ import { Subscription, take } from 'rxjs'
 import { IconComponent } from '../../../shared/icon/icon'
 import { PublicProjectApi, type PublicProjectError } from '../data-access/public-project-api'
 import type { PublicProjectDetail } from '../domain/startup'
+import { catalogLabel } from '../strings/catalog.strings'
+import { opportunitySkillsStrings } from '../strings/opportunity-skills.strings'
 import { projectStageStrings } from '../strings/project.strings'
 import { savedStrings } from '../strings/saved.strings'
 
@@ -32,6 +34,7 @@ export type ComparisonProjectState =
 })
 export class SavedProjectComparisonComponent implements OnChanges, OnDestroy {
   readonly strings = savedStrings
+  readonly catalogLabel = catalogLabel
   readonly projects = signal<ComparisonProjectState[]>([])
 
   @Input() projectIds: string[] = []
@@ -111,6 +114,11 @@ export class SavedProjectComparisonComponent implements OnChanges, OnDestroy {
 
   projectFor(state: ComparisonProjectState): PublicProjectDetail | null {
     return state.status === 'loaded' ? state.project : null
+  }
+
+  opportunityTypeLabel(type: string): string {
+    const options = opportunitySkillsStrings.typeOptions
+    return Object.hasOwn(options, type) ? options[type as keyof typeof options] : type
   }
 
   stageLabel(stage: string): string {

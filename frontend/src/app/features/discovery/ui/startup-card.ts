@@ -1,3 +1,4 @@
+import { catalogLabel } from '../strings/catalog.strings'
 import { CommonModule } from '@angular/common'
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { IconComponent } from '../../../shared/icon/icon'
@@ -26,6 +27,7 @@ function clampOffset(value: number): number {
 })
 export class StartupCardComponent {
     readonly strings = cardStrings
+    readonly catalogLabel = catalogLabel
 
     @Input() startup!: Startup
     @Input() disabled = false

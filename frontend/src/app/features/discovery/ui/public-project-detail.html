@@ -34,7 +34,7 @@
         <header class="sheet-hero" [class.sheet-hero--image]="project.imageUrl && !hasImageError">
           <div class="sheet-hero__intro">
             <div class="sheet-hero__meta">
-              <span *ngIf="project.sector.name" class="interest-pill">{{ project.sector.name }}</span>
+              <span *ngIf="project.sector.name" class="interest-pill">{{ catalogLabel(project.sector) }}</span>
               <span *ngIf="project.stage" class="mini-badge">{{ stageLabel(project.stage) }}</span>
             </div>
             <h2 class="detail-modal__title">{{ project.name }}</h2>
@@ -159,7 +159,7 @@
                 <section>
                   <h3>{{ strings.tags }}</h3>
                   <ul class="flex flex-wrap gap-1.5">
-                    @for (tag of project.tags; track tag.id) { <li class="mini-badge">{{ tag.name }}</li> }
+                    @for (tag of project.tags; track tag.id) { <li class="mini-badge">{{ catalogLabel(tag) }}</li> }
                   </ul>
                 </section>
               }

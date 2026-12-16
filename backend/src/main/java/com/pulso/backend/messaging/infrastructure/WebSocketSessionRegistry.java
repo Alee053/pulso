@@ -19,7 +19,7 @@ public class WebSocketSessionRegistry {
     private final ConcurrentMap<String, WebSocketSession> sockets = new ConcurrentHashMap<>();
 
     public boolean hasAuthorization(String sessionId) {
-        return authorizations.containsKey(sessionId);
+        return sessionId != null && authorizations.containsKey(sessionId);
     }
 
     public void authorize(String sessionId, UUID profileId, Instant expiresAt) {
@@ -34,8 +34,25 @@ public class WebSocketSessionRegistry {
     }
 
     public boolean isAuthorized(String sessionId, UUID profileId) {
+        if (sessionId == null || profileId == null) {
+            return false;
+        }
         SessionAuthorization authorization = authorizations.get(sessionId);
         if (authorization == null || !authorization.profileId().equals(profileId)) {
+            return false;
+        }
+        return isAuthorized(sessionId, authorization);
+    }
+
+    public boolean isAuthorized(String sessionId) {
+        if (sessionId == null) {
+            return false;
+        }
+        return isAuthorized(sessionId, authorizations.get(sessionId));
+    }
+
+    private boolean isAuthorized(String sessionId, SessionAuthorization authorization) {
+        if (authorization == null) {
             return false;
         }
         if (authorization.expiresAt().isAfter(Instant.now())) {

@@ -48,12 +48,23 @@ public class StompAuthenticationChannelInterceptor implements ChannelInterceptor
         if (accessor == null || !accessor.isMutable()) {
             accessor = StompHeaderAccessor.wrap(message);
         }
-        if (accessor == null || accessor.getCommand() == null) {
+        if (accessor == null) {
             throw new AccessDeniedException(DENIED);
         }
 
         String sessionId = accessor.getSessionId();
+        // STOMP heartbeats have no command or destination; accept them only for a live JWT session.
+        if (accessor.isHeartbeat()) {
+            if (sessions.isAuthorized(sessionId)) {
+                return message;
+            }
+            throw new AccessDeniedException(DENIED);
+        }
+
         StompCommand command = accessor.getCommand();
+        if (command == null) {
+            throw new AccessDeniedException(DENIED);
+        }
         if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
             authenticate(accessor, sessionId);
             accessor.setLeaveMutable(true);

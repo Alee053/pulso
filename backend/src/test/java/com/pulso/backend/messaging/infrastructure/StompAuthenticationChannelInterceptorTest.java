@@ -53,6 +53,33 @@ class StompAuthenticationChannelInterceptorTest {
     }
 
     @Test
+    void acceptsHeartbeatsOnlyForAnAuthenticatedUnexpiredSession() {
+        when(decoder.decode("valid-token")).thenReturn(jwt(PROFILE_ID, Instant.now().plusSeconds(60)));
+        interceptor.preSend(connect("valid-token"), null);
+
+        assertThat(interceptor.preSend(heartbeat(), null)).isNotNull();
+        verify(decoder).decode("valid-token");
+
+        WebSocketSessionRegistry unauthenticatedSessions = new WebSocketSessionRegistry();
+        StompAuthenticationChannelInterceptor unauthenticatedInterceptor =
+                new StompAuthenticationChannelInterceptor(decoder, liveAccess, unauthenticatedSessions);
+        assertThatThrownBy(() -> unauthenticatedInterceptor.preSend(heartbeat(), null))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void rejectsHeartbeatsAfterTheAuthenticatedTokenExpires() throws InterruptedException {
+        when(decoder.decode("short-lived-token"))
+                .thenReturn(jwt(PROFILE_ID, Instant.now().plusMillis(25)));
+        interceptor.preSend(connect("short-lived-token"), null);
+
+        Thread.sleep(35);
+
+        assertThatThrownBy(() -> interceptor.preSend(heartbeat(), null))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void rejectsMissingMalformedInvalidExpiredAndIdentitylessTokens() {
         assertThatThrownBy(() -> interceptor.preSend(connect(null), null))
                 .isInstanceOf(AccessDeniedException.class);
@@ -141,6 +168,12 @@ class StompAuthenticationChannelInterceptorTest {
         if (token != null) {
             accessor.setNativeHeader("Authorization", "Bearer " + token);
         }
+        return frame(accessor);
+    }
+
+    private static Message<byte[]> heartbeat() {
+        StompHeaderAccessor accessor = StompHeaderAccessor.createForHeartbeat();
+        accessor.setSessionId(SESSION_ID);
         return frame(accessor);
     }
 

@@ -22,8 +22,11 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
 import javax.sql.DataSource;
@@ -209,6 +212,22 @@ class ConversationWebSocketIntegrationTest {
     }
 
     @Test
+    void keepsAnAuthenticatedConversationConnectedAcrossStompHeartbeats() throws Exception {
+        StompClient first = connect(FIRST_ID);
+        first.subscribe(CONVERSATION_ID);
+        awaitSubscriptions(FIRST_ID);
+
+        assertThat(first.awaitSentHeartbeats(2, Duration.ofSeconds(15))).isTrue();
+        assertThat(first.isOpen()).isTrue();
+
+        String body = "message-after-stomp-heartbeat";
+        String response = sendRest(FIRST_ID, body);
+        String messageId = jsonField(response, "id");
+        assertThat(first.awaitMessage(body)).contains("\"id\":\"" + messageId + "\"");
+        assertThat(first.isOpen()).isTrue();
+    }
+
+    @Test
     void doesNotPublishAMessageThatWasRolledBack() throws Exception {
         StompClient recipient = connect(SECOND_ID);
         recipient.subscribe(CONVERSATION_ID);
@@ -230,9 +249,10 @@ class ConversationWebSocketIntegrationTest {
         StompClient client = new StompClient();
         clients.add(client);
         client.open(URI.create("ws://127.0.0.1:" + port + "/ws"));
-        client.send("CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer "
+        client.send("CONNECT\naccept-version:1.2\nheart-beat:10000,10000\nAuthorization:Bearer "
                 + token(profileId) + "\n\n\u0000");
         assertThat(client.await(frame -> frame.startsWith("CONNECTED"))).startsWith("CONNECTED");
+        client.startHeartbeats();
         return client;
     }
 
@@ -347,7 +367,10 @@ class ConversationWebSocketIntegrationTest {
 
         private final BlockingQueue<String> frames = new LinkedBlockingQueue<>();
         private final StringBuilder fragments = new StringBuilder();
+        private final AtomicInteger sentHeartbeats = new AtomicInteger();
+        private final ScheduledExecutorService heartbeatScheduler = Executors.newSingleThreadScheduledExecutor();
         private volatile WebSocket socket;
+        private volatile boolean closed;
 
         void open(URI uri) throws Exception {
             socket = HttpClient.newHttpClient().newWebSocketBuilder()
@@ -363,6 +386,38 @@ class ConversationWebSocketIntegrationTest {
             send("SUBSCRIBE\nid:conversation-" + conversationId
                     + "\ndestination:/user/queue/conversations/" + conversationId
                     + "\nack:auto\n\n\u0000");
+        }
+
+        void startHeartbeats() {
+            heartbeatScheduler.scheduleAtFixedRate(() -> {
+                if (socket == null || socket.isOutputClosed() || closed) {
+                    return;
+                }
+                try {
+                    socket.sendText("\n", true).get(5, TimeUnit.SECONDS);
+                    sentHeartbeats.incrementAndGet();
+                } catch (Exception exception) {
+                    frames.offer("CLIENT_ERROR heartbeat");
+                }
+            }, 5, 5, TimeUnit.SECONDS);
+        }
+
+        boolean awaitSentHeartbeats(int requiredCount, Duration timeout) throws InterruptedException {
+            long deadline = System.nanoTime() + timeout.toNanos();
+            while (System.nanoTime() < deadline) {
+                if (sentHeartbeats.get() >= requiredCount) {
+                    return true;
+                }
+                if (closed) {
+                    return false;
+                }
+                Thread.sleep(25);
+            }
+            return sentHeartbeats.get() >= requiredCount;
+        }
+
+        boolean isOpen() {
+            return socket != null && !socket.isOutputClosed() && !closed;
         }
 
         String await(Predicate<String> condition) throws InterruptedException {
@@ -427,6 +482,7 @@ class ConversationWebSocketIntegrationTest {
 
         @Override
         public CompletableFuture<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+            closed = true;
             frames.offer("CLOSED " + statusCode + " " + reason);
             return CompletableFuture.completedFuture(null);
         }
@@ -437,6 +493,7 @@ class ConversationWebSocketIntegrationTest {
         }
 
         void close() throws Exception {
+            heartbeatScheduler.shutdownNow();
             if (socket != null && !socket.isOutputClosed()) {
                 socket.sendClose(WebSocket.NORMAL_CLOSURE, "test complete").get(2, TimeUnit.SECONDS);
             }

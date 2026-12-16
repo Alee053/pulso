@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing'
+import { signal } from '@angular/core'
 import { ReconnectionTimeMode, type Client, type IMessage, type StompConfig } from '@stomp/stompjs'
 import { describe, expect, it, vi } from 'vitest'
 import { SupabaseAuthGateway } from '../../../core/auth/supabase-auth.gateway'
@@ -88,6 +89,35 @@ describe('ConversationLiveUpdates', () => {
     expect(received).toEqual([{ type: 'unauthenticated' }, 'complete'])
     expect(client.deactivate).toHaveBeenCalledOnce()
     expect(client.connectHeaders).toBeUndefined()
+  })
+
+  it('keeps the authenticated Supabase session when a WebSocket temporarily closes', async () => {
+    const client = fakeClient()
+    const authenticatedSession = { id: 'profile-1', email: 'person@example.test' }
+    const auth = {
+      session: signal(authenticatedSession),
+      getAccessToken: vi.fn().mockResolvedValue('current-session-token'),
+    }
+    let configuration!: StompConfig
+    TestBed.configureTestingModule({ providers: [
+      { provide: SupabaseAuthGateway, useValue: auth },
+      { provide: STOMP_CLIENT_FACTORY, useValue: (value: StompConfig) => {
+        configuration = value
+        return client
+      } },
+    ] })
+    const received: unknown[] = []
+
+    const subscription = TestBed.inject(ConversationLiveUpdates)
+      .watch('conversation-1')
+      .subscribe(value => received.push(value))
+    await configuration.beforeConnect?.(client)
+    configuration.onWebSocketClose?.({ code: 1006 } as CloseEvent)
+
+    expect(auth.session()).toBe(authenticatedSession)
+    expect(received.at(-1)).toEqual({ type: 'reconnecting' })
+
+    subscription.unsubscribe()
   })
 })
 

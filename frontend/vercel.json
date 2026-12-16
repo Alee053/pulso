@@ -2,5 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "angular",
   "buildCommand": "pnpm build",
-  "outputDirectory": "dist/pulso-frontend/browser"
+  "outputDirectory": "dist/pulso-frontend/browser",
+  "rewrites": [
+    { "source": "/perfil", "destination": "/index.html" }
+  ]
 }

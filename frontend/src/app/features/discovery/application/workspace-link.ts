@@ -2,12 +2,15 @@ import { requestInboxHref, type RequestInbox } from '../domain/connection'
 
 export type WorkspaceLink =
   | { kind: 'project'; reference: string }
+  | { kind: 'profile' }
   | { kind: 'messages' }
   | { kind: 'conversation'; id: string }
   | { kind: 'requests'; inbox: RequestInbox }
 
 export function readWorkspaceLink(pathname: string): WorkspaceLink | null {
   const path = pathname.replace(/\/$/, '')
+  if (path === '/perfil') return { kind: 'profile' }
+
   const project = /^\/proyectos\/([^/]+)$/.exec(path)
   if (project) {
     try {

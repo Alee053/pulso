@@ -1,5 +1,8 @@
-import { CommonModule, DOCUMENT } from '@angular/common'
-import { Component, computed, effect, HostListener, inject, OnInit, signal } from '@angular/core'
+import { CommonModule, DOCUMENT, Location } from '@angular/common'
+import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal } from '@angular/core'
+import { NavigationEnd, Router } from '@angular/router'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { filter } from 'rxjs'
 import { AuthPageComponent } from './core/auth/auth-page'
 import { SupabaseAuthGateway } from './core/auth/supabase-auth.gateway'
 import { DiscoveryViewComponent } from './features/discovery/ui/discovery-view'
@@ -24,6 +27,9 @@ import { conversationHref, requestInboxHref, type RequestInbox } from './feature
 import { NotificationsViewComponent } from './features/discovery/ui/notifications-view'
 import { UnreadNotifications } from './features/discovery/application/unread-notifications'
 import { readWorkspaceLink } from './features/discovery/application/workspace-link'
+import { profileRoute } from './app.routes'
+import { navigationStrings } from './features/discovery/strings/navigation.strings'
+import { profileStrings } from './features/discovery/strings/profile.strings'
 
 @Component({
     selector: 'pulso-root',
@@ -56,9 +62,13 @@ export class AppComponent implements OnInit {
     readonly session = inject(PulsoSession)
     readonly featureFlags = inject(FeatureFlagsService)
     private readonly unread = inject(UnreadNotifications)
+    private readonly router = inject(Router)
+    private readonly destroyRef = inject(DestroyRef)
+    private readonly location = inject(Location)
     private readonly browser = inject(DOCUMENT).defaultView
     readonly selectedStartup = signal<Startup | null>(null)
-    private readonly workspaceLink = signal(readWorkspaceLink(this.browser?.location.pathname ?? ''))
+    private readonly routePath = signal(this.browser?.location.pathname ?? '/')
+    private readonly workspaceLink = signal(readWorkspaceLink(this.routePath()))
     // Opening a project sheet keeps its originating inbox or team view mounted.
     private readonly backgroundLink = computed(() => {
         const link = this.workspaceLink()
@@ -80,11 +90,23 @@ export class AppComponent implements OnInit {
     })
     readonly activeView = computed<AppView>(() => {
         const link = this.backgroundLink()
+        if (link?.kind === 'profile') return 'profile'
         if (link?.kind === 'messages' || link?.kind === 'conversation' || link?.kind === 'requests') return link.kind
         return this.session.activeView()
     })
     readonly unreadCount = this.unread.unreadCount
     private activeUserId: string | null = null
+
+    constructor() {
+        this.router.events.pipe(
+            filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+            takeUntilDestroyed(this.destroyRef),
+        ).subscribe(event => {
+            const path = new URL(event.urlAfterRedirects, this.browser?.location.origin ?? 'http://localhost').pathname
+            this.routePath.set(path)
+            this.workspaceLink.set(readWorkspaceLink(path))
+        })
+    }
 
     private readonly authSessionEffect = effect(() => {
         const authenticatedUser = this.auth.session()
@@ -118,7 +140,7 @@ export class AppComponent implements OnInit {
 
     private readonly documentTitleEffect = effect(() => {
         this.language.language()
-        document.title = commonStrings.documentTitle
+        if (this.browser) this.browser.document.title = documentTitleFor(this.activeView())
     })
 
     private readonly disabledProjectCreationEffect = effect(() => {
@@ -130,6 +152,7 @@ export class AppComponent implements OnInit {
     ngOnInit(): void {
         const initialView = this.browser?.history.state?.pulsoView
         if (isWorkspaceView(initialView)) this.session.goToView(initialView)
+        else if (readWorkspaceLink(this.browser?.location.pathname ?? '')?.kind === 'profile') this.session.goToView('profile')
         void this.auth.initialize().catch(() => undefined)
         void this.featureFlags.load()
     }
@@ -164,10 +187,13 @@ export class AppComponent implements OnInit {
         if (link?.kind !== 'project') return
 
         event.preventDefault()
-        const { history, location } = this.browser
+        const { history } = this.browser
         const view = this.session.activeView()
         history.replaceState({ ...history.state, pulsoView: view }, '')
-        history.pushState({ pulsoView: view, pulsoBackgroundPath: location.pathname }, '', anchor.pathname)
+        void this.router.navigateByUrl(anchor.pathname, {
+            state: { pulsoView: view, pulsoBackgroundPath: this.routePath() },
+        })
+        this.routePath.set(anchor.pathname)
         this.workspaceLink.set(link)
     }
 
@@ -175,8 +201,12 @@ export class AppComponent implements OnInit {
     readLink(): void {
         this.selectedStartup.set(null)
         const view = this.browser?.history.state?.pulsoView
+        const path = this.browser?.location.pathname ?? '/'
+        const link = readWorkspaceLink(path)
+        this.routePath.set(path)
         if (isWorkspaceView(view)) this.session.goToView(view)
-        this.workspaceLink.set(readWorkspaceLink(this.browser?.location.pathname ?? ''))
+        else if (link?.kind === 'profile') this.session.goToView('profile')
+        this.workspaceLink.set(link)
     }
 
     reloadPage(): void {
@@ -197,7 +227,9 @@ export class AppComponent implements OnInit {
             this.openConversation(null)
             return
         }
-        const path = view === 'requests' ? requestInboxHref('received') : '/'
+        const path = view === 'profile'
+            ? profileRoute
+            : view === 'requests' ? requestInboxHref('received') : '/'
         this.setDestination(path, view)
         if (view === 'discover') this.session.clearSearch()
         this.session.goToView(view)
@@ -213,9 +245,13 @@ export class AppComponent implements OnInit {
 
     private setDestination(path: string, view: AppView): void {
         if (!this.browser) return
-        const { history, location } = this.browser
-        if (location.pathname !== path || (path === '/' && this.activeView() !== view)) {
-            history.replaceState({ ...history.state, pulsoView: this.session.activeView() }, '')
+        const { history } = this.browser
+        if (this.routePath() !== path) {
+            history.replaceState({ ...history.state, pulsoView: this.activeView() }, '')
+            void this.router.navigateByUrl(path, { state: { pulsoView: view } })
+            this.routePath.set(path)
+        } else if (this.activeView() !== view) {
+            history.replaceState({ ...history.state, pulsoView: this.activeView() }, '')
             history.pushState({ pulsoView: view }, '', path)
         }
         this.workspaceLink.set(readWorkspaceLink(path))
@@ -228,14 +264,36 @@ export class AppComponent implements OnInit {
         if (!this.browser || !this.workspaceLink()) return
         const { location, history } = this.browser
         if (typeof history.state?.pulsoBackgroundPath === 'string') {
-            history.back()
+            this.location.back()
             return
         }
-        history.replaceState(history.state, '', '/' + location.search + location.hash)
+        void this.router.navigateByUrl('/' + location.search + location.hash, {
+            replaceUrl: true,
+            state: { pulsoView: this.session.activeView() },
+        })
         this.workspaceLink.set(null)
     }
 }
 
 function isWorkspaceView(value: unknown): value is AppView {
     return ['discover', 'saved', 'teams', 'requests', 'profile', 'create-project', 'notifications', 'messages'].includes(String(value))
+}
+
+function documentTitleFor(view: AppView): string {
+    if (view === 'discover') return commonStrings.documentTitle
+    return `${commonStrings.brandName} · ${titleFor(view)}`
+}
+
+function titleFor(view: AppView): string {
+    switch (view) {
+        case 'profile': return profileStrings.title
+        case 'saved': return navigationStrings.saved
+        case 'teams': return navigationStrings.teams
+        case 'requests': return navigationStrings.requests
+        case 'messages':
+        case 'conversation': return navigationStrings.messages
+        case 'notifications': return navigationStrings.notifications
+        case 'create-project': return navigationStrings.createProject
+        default: return navigationStrings.project
+    }
 }

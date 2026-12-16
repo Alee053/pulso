@@ -1,10 +1,12 @@
 import { signal } from '@angular/core'
 import { provideHttpClient } from '@angular/common/http'
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
+import { provideRouter, Router } from '@angular/router'
+import { appRoutes } from './app.routes'
 import { mockStartups } from './features/discovery/data-access/mock-startups'
 import { MOCK_PUBLIC_PROJECTS } from './features/discovery/data-access/mock-public-projects'
 import { TestBed } from '@angular/core/testing'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SupabaseAuthGateway } from './core/auth/supabase-auth.gateway'
 import type { AuthenticatedUser } from './core/auth/supabase-auth.gateway'
 import { AppComponent } from './app'
@@ -20,7 +22,185 @@ afterEach(() => {
   currentLanguage.set('es')
 })
 
+beforeEach(() => {
+  TestBed.configureTestingModule({ providers: [provideRouter(appRoutes)] })
+})
+
 describe('AppComponent', () => {
+  it('navigates to the profile route when Profile is selected', async () => {
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.goToView = vi.fn((view: string) => session.activeView.set(view))
+    const auth = createAuthStub()
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(AppComponent)
+    fixture.detectChanges()
+    const http = TestBed.inject(HttpTestingController)
+    flushUnread(http)
+    fixture.nativeElement.querySelector('button.nav-profile').click()
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).not.toBeNull()
+    expect(TestBed.inject(Router).url).toBe('/perfil')
+    expect(auth.session()?.id).toBe('profile-1')
+    expect(session.resetForUserChange).not.toHaveBeenCalled()
+    fixture.destroy()
+  })
+
+  it.each([
+    ['es', 'Pulso · Tu perfil'],
+    ['en', 'Pulso · Your profile'],
+  ])('sets the profile tab title in %s', (language, expectedTitle) => {
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.activeView.set('profile')
+    const auth = createAuthStub()
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    currentLanguage.set(language as 'es' | 'en')
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(AppComponent)
+    fixture.detectChanges()
+
+    expect(document.title).toBe(expectedTitle)
+    fixture.destroy()
+  })
+
+  it('keeps the profile route protected and restores it after authentication and reload', async () => {
+    history.replaceState(null, '', '/perfil')
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.goToView = vi.fn((view: string) => session.activeView.set(view))
+    const auth = createAuthStub()
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(AppComponent)
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('pulso-auth-page')).not.toBeNull()
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).toBeNull()
+    expect(location.pathname).toBe('/perfil')
+
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    fixture.detectChanges()
+    await fixture.whenStable()
+    fixture.detectChanges()
+    const http = TestBed.inject(HttpTestingController)
+    flushUnread(http)
+    http.expectOne('http://localhost:8080/api/v1/me')
+      .flush({}, { status: 503, statusText: 'Unavailable' })
+    fixture.detectChanges()
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).not.toBeNull()
+    expect(auth.session()?.id).toBe('profile-1')
+    expect(location.pathname).toBe('/perfil')
+    fixture.destroy()
+
+    const refreshed = TestBed.createComponent(AppComponent)
+    refreshed.detectChanges()
+    await refreshed.whenStable()
+    refreshed.detectChanges()
+    expect(refreshed.nativeElement.querySelector('pulso-profile-view')).not.toBeNull()
+    expect(auth.session()?.id).toBe('profile-1')
+    http.expectOne('http://localhost:8080/api/v1/me')
+      .flush({}, { status: 503, statusText: 'Unavailable' })
+    flushUnread(http)
+    http.verify()
+    refreshed.destroy()
+  })
+
+  it('restores profile and discovery on browser back and forward events', async () => {
+    history.replaceState({ pulsoView: 'discover' }, '', '/')
+    const session = createSessionStub()
+    session.hasStarted.set(true)
+    session.goToView = vi.fn((view: string) => session.activeView.set(view))
+    const auth = createAuthStub()
+    auth.session.set({ id: 'profile-1', email: 'demo@example.test' })
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: FeatureFlagsService, useValue: createFeatureFlagsStub() },
+        { provide: PulsoSession, useValue: session },
+        { provide: SupabaseAuthGateway, useValue: auth },
+      ],
+    })
+
+    const fixture = TestBed.createComponent(AppComponent)
+    fixture.detectChanges()
+    const http = TestBed.inject(HttpTestingController)
+    const render = async () => {
+      fixture.detectChanges()
+      await fixture.whenStable()
+      fixture.detectChanges()
+    }
+    flushUnread(http)
+    fixture.nativeElement.querySelector('button.nav-profile').click()
+    await render()
+    expect(TestBed.inject(Router).url).toBe('/perfil')
+    expect(document.title).toBe('Pulso · Tu perfil')
+    http.expectOne('http://localhost:8080/api/v1/me')
+      .flush({}, { status: 503, statusText: 'Unavailable' })
+
+    fixture.nativeElement.querySelector('button.desktop-nav__brand').click()
+    await render()
+    expect(TestBed.inject(Router).url).toBe('/')
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).toBeNull()
+    expect(fixture.nativeElement.querySelector('pulso-discovery-view')).not.toBeNull()
+
+    history.replaceState({ pulsoView: 'profile' }, '', '/perfil')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    await render()
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).not.toBeNull()
+    expect(document.title).toBe('Pulso · Tu perfil')
+    http.expectOne('http://localhost:8080/api/v1/me')
+      .flush({}, { status: 503, statusText: 'Unavailable' })
+
+    history.replaceState({ pulsoView: 'discover' }, '', '/')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    await render()
+    expect(fixture.nativeElement.querySelector('pulso-discovery-view')).not.toBeNull()
+
+    history.replaceState({ pulsoView: 'profile' }, '', '/perfil')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    await render()
+    expect(fixture.nativeElement.querySelector('pulso-profile-view')).not.toBeNull()
+    http.expectOne('http://localhost:8080/api/v1/me')
+      .flush({}, { status: 503, statusText: 'Unavailable' })
+
+    history.replaceState({ pulsoView: 'discover' }, '', '/')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }))
+    await render()
+    expect(fixture.nativeElement.querySelector('pulso-discovery-view')).not.toBeNull()
+    http.verify()
+    fixture.destroy()
+  })
+
   it.each(['invitation', 'invite'])('accepts the %s link before onboarding and removes its secret from the location', (parameter) => {
     history.replaceState(null, '', '/#' + parameter + '=private-token')
     const session = createSessionStub()
@@ -88,9 +268,9 @@ describe('AppComponent', () => {
     expect(fixture.nativeElement.querySelector('pulso-saved-view')).not.toBeNull()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'M', shiftKey: true, altKey: true }))
     fixture.detectChanges()
-    expect(location.pathname).toBe('/conversaciones')
     await fixture.whenStable()
     fixture.detectChanges()
+    expect(TestBed.inject(Router).url).toBe('/conversaciones')
     expect(fixture.nativeElement.querySelector('pulso-messages-view')).not.toBeNull()
     history.replaceState({ pulsoView: 'saved' }, '', '/')
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -153,12 +333,15 @@ describe('AppComponent', () => {
       expect(root.querySelector(selector)).toBeNull()
       expect(root.querySelector('.desktop-nav__item[aria-current="page"]')?.textContent).toContain('Descubrir')
       expect(root.querySelector('.mobile-nav__item[aria-current="page"]')?.textContent).toContain('Descubrir')
-      expect(location.pathname).toBe('/')
-      expect(history.state.pulsoView).toBe('discover')
-      expect(push).toHaveBeenCalledTimes(1)
-      const discoverState = history.state
+      expect(TestBed.inject(Router).url).toBe('/')
+      if (path === '/') expect(history.state.pulsoView).toBe('discover')
+      const expectedPushes = path === '/' ? 1 : 0
+      expect(push).toHaveBeenCalledTimes(expectedPushes)
+      const discoverState = path === '/'
+        ? history.state
+        : { ...history.state, pulsoView: 'discover' }
       brand.click()
-      expect(push).toHaveBeenCalledTimes(1)
+      expect(push).toHaveBeenCalledTimes(expectedPushes)
 
       // Replay the browser's popstate entries, as in the existing workspace tests.
       history.replaceState(previousState, '', previousPath)
@@ -170,7 +353,7 @@ describe('AppComponent', () => {
       window.dispatchEvent(new PopStateEvent('popstate', { state: discoverState }))
       await render()
       expect(root.querySelector('pulso-discovery-view')).not.toBeNull()
-      expect(push).toHaveBeenCalledTimes(1)
+      expect(push).toHaveBeenCalledTimes(expectedPushes)
       http.verify()
     } finally {
       push.mockRestore()
@@ -220,8 +403,7 @@ describe('AppComponent', () => {
     expect(session.activeView()).toBe('discover')
     expect(fixture.componentInstance.selectedStartup()).toBeNull()
     expect(fixture.componentInstance.linkedProjectId()).toBeNull()
-    expect(location.pathname).toBe('/')
-    expect(history.state.pulsoView).toBe('discover')
+    expect(TestBed.inject(Router).url).toBe('/')
     http.verify()
     fixture.destroy()
   })
